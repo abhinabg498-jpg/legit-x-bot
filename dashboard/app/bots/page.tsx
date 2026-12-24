@@ -1,8 +1,9 @@
-// language: TypeScript, dashboard — Bot Selector Hub (/bots)
+// language: TypeScript, dashboard — Bot Selector Hub (/bots) with real status
+import { useState, useEffect } from 'react';
 import { getSession } from '@/lib/session';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { Zap, Music, Users, Bot, Wifi } from 'lucide-react';
+import { Zap, Music, Users, Bot, Wifi } from 'lucide.react';
 
 const BOTS = [
   {
@@ -48,6 +49,23 @@ export default async function BotsHub() {
   }
   if (!session?.isLoggedIn) redirect('/login');
 
+  const [botStatus, setBotStatus] = useState<Record<string, { online: boolean }>>({});
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/bots')
+      .then((r) => r.json())
+      .then((data: any) => {
+        if (!cancelled && data.bots) {
+          const map: Record<string, { online: boolean }> = {};
+          data.bots.forEach((b: any) => { map[b.botId] = { online: b.online }; });
+          setBotStatus(map);
+        }
+      })
+      .catch(() => { /* silent */ });
+    return () => { cancelled = true; };
+  }, []);
+
   return (
     <div className="min-h-screen bg-[#0a0a0f]">
       <div className="ml-0">
@@ -68,28 +86,33 @@ export default async function BotsHub() {
 
         <main className="p-6 max-w-7xl mx-auto">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-            {BOTS.map((bot) => (
-              <Link
-                key={bot.id}
-                href={bot.route}
-                className="card p-6 hover:border-accent/60 transition-colors group block"
-              >
-                <div className={`w-12 h-12 rounded-xl ${bot.color}/20 flex items-center justify-center mb-5 group-hover:${bot.color} transition-colors`}>
-                  <bot.icon size={22} className={`${bot.color}`} />
-                </div>
-                <h3 className="font-bold text-lg mb-1">{bot.name}</h3>
-                <p className="text-[12px] text-white/60 leading-relaxed mb-5">{bot.desc}</p>
-                <div className="grid grid-cols-2 gap-3">
-                  <button className="btn-secondary w-full text-xs">
-                    Open Dashboard
-                  </button>
-                  <span className="flex items-center justify-center gap-1 text-[10px]">
-                    <Wifi size={10} className="text-[#30C98B]" />
-                    <span className="text-[#30C98B] font-bold">Online</span>
-                  </span>
-                </div>
-              </Link>
-            ))}
+            {BOTS.map((bot) => {
+              const isOnline = botStatus[bot.id]?.online ?? false;
+              return (
+                <Link
+                  key={bot.id}
+                  href={bot.route}
+                  className="card p-6 hover:border-accent/60 transition-colors group block"
+                >
+                  <div className={`w-12 h-12 rounded-xl ${bot.color}/20 flex items-center justify-center mb-5 group-hover:${bot.color} transition-colors border border-white/10`}>
+                    <bot.icon size={22} className={`${bot.color}`} />
+                  </div>
+                  <h3 className="font-bold text-lg mb-1">{bot.name}</h3>
+                  <p className="text-[12px] text-white/60 leading-relaxed mb-5">{bot.desc}</p>
+                  <div className="grid grid-cols-2 gap-3">
+                    <button className="btn-secondary w-full text-xs">
+                      Open Dashboard
+                    </button>
+                    <span className="flex items-center justify-center gap-1 text-[10px]">
+                      <Wifi size={10} className={isOnline ? 'text-[#30C98B]' : 'text-[#F04452]'}/>
+                      <span className={`text-[10px] font-bold ${isOnline ? 'text-[#30C98B]' : 'text-[#F04452]'}`}>
+                        {isOnline ? 'Online' : 'Offline'}
+                      </span>
+                    </span>
+                  </div>
+                </Link>
+              );
+            })}
           </div>
 
           <div className="mt-12 card p-6 border-t-0">
