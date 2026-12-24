@@ -7,7 +7,9 @@ dist/
 # env — never commit secrets
 .env
 .env.local
-.env*.local
+.env
+.env.*
+!.env.example.local
 
 # logs
 logs/
@@ -24,4 +26,6 @@ Thumbs.db
 *.tsbuildinfo
 
 .vercel
-.env*
+.env
+.env.*
+!.env.example
