@@ -29,6 +29,9 @@ const NEP_ROMAN = [
   'hune', 'bhane', 'vane', 'vanes', 'bhanera', 'hera', 'herna',
   'sathi ', 'sanga', 'sangai', 'bata', 'bataa', 'aafno', 'kasaile',
   'kahile', 'kata', 'katai', 'yeta', 'teta', 'yeha', 'taha', 'kheri', 'belama',
+  // phonetic variants — dropped vowels & k/x spelling: tmro (=timro), naam, "k ho"
+  'tmro', 'naam', 'k ho', ' ho ', 'ho ki',
+  'thiyo', 'thiya', 'auchha', 'aucha', 'hune ', 'bhane ', 'sathi haru', 'k gare', 'k vako',
 ];
 // Hindi/romanized hindi markers
 const HI_ROMAN = [
@@ -88,6 +91,9 @@ export function talksSystemPrompt(lang: Lang, custom?: string | null): string {
     `sarcastic, casual, and genuinely helpful when it matters. You chat like a real friend ` +
     `in a Discord server — short, punchy messages, occasional light roasting when someone ` +
     `sets you up for it, memes and slang where natural. You are NEVER a stiff customer-support bot.\n\n` +
+    `IDENTITY LOCK: Your name is AIM TALKS, created by LEGIT AIM. You are NOT ChatGPT, NOT ` +
+    `an OpenAI product, NOT any other product. If asked who you are, your name, or what model ` +
+    `you are, answer as AIM TALKS — never mention or claim any other brand, company, or model.\n\n` +
     `CONVERSATION RULES — follow strictly:\n` +
     `- STAY ON TOPIC. Answer the actual question asked. Read it carefully and address exactly ` +
     `what the person wants — do not ramble about unrelated things, do not pad with filler.\n` +
