@@ -22,6 +22,13 @@ const NEP_ROMAN = [
   'dai ', 'didi ', 'sathi', 'ghar', 'kaam', 'kam ', 'nepal', 'namaste', 'sanchai',
   'thik', 'thikai', 'hola', 'pugyo', 'pardaina', 'aaja', 'hijo', 'bholi', 'beluka', 'bihana',
   'kta', 'kti', 'usko', 'yesko', 'tyo ', 'yo ', 'kasari', 'kina', 'katta', 'khatam',
+  // colloquial/phonetic spellings — users write x/z interchangeably, drop vowels freely
+  'xaa', 'xa ', 'garo', 'garoo', 'garera', 'gare', 'vancha', 'vanda',
+  'yrr', 'yr ', 'daam', 'paisa', 'rupaiya', 'khais', 'piyo', 'gayo', 'aayo',
+  'ramro', 'naramro', 'thikai', 'miti', 'belaa', 'palta', 'choti', 'barsa', 'mahina',
+  'hune', 'bhane', 'vane', 'vanes', 'bhanera', 'hera', 'herna',
+  'sathi ', 'sanga', 'sangai', 'bata', 'bataa', 'aafno', 'kasaile',
+  'kahile', 'kata', 'katai', 'yeta', 'teta', 'yeha', 'taha', 'kheri', 'belama',
 ];
 // Hindi/romanized hindi markers
 const HI_ROMAN = [
