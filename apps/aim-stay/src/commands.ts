@@ -1,11 +1,34 @@
 // language: TypeScript, bot: AIM STAY — commands
 import { Client, ChatInputCommandInteraction, SlashCommandBuilder, PermissionFlagsBits, ChannelType, EmbedBuilder, VoiceChannel } from 'discord.js';
 import { getModels, brandEmbed, successEmbed, errorEmbed, BRAND, createLogger } from '@legitx/shared';
-import { connectAndStay } from './index.js';
+// NOTE: ./index.js is imported lazily inside handlers — a top-level import makes
+// the module graph circular (index.ts imports commands.ts) and any live-client
+// bootstrap that lands mid-evaluation TDZs the module constants below.
 
 const log = createLogger('stay-cmds');
 
 const adminOnly = (b: any): any => b.setDefaultMemberPermissions(PermissionFlagsBits.Administrator);
+
+/** Raw command builders (for one-shot REST registration without a live client). */
+export function buildStayCommandData() {
+  return [
+    adminOnly(new SlashCommandBuilder()
+      .setName('stay')
+      .setDescription('AIM STAY — persistent voice channel')
+      .addSubcommand((s) => s.setName('setup').setDescription('Configure the voice channel')
+        .addChannelOption((o) => o.setName('channel').setDescription('Voice channel to occupy').setRequired(true).addChannelTypes(ChannelType.GuildVoice, ChannelType.GuildStageVoice))
+        .addBooleanOption((o) => o.setName('enable').setDescription('Enable immediately').setRequired(false)))
+      .addSubcommand((s) => s.setName('join').setDescription('Join the configured channel now'))
+      .addSubcommand((s) => s.setName('leave').setDescription('Leave voice (disables persistence)'))
+      .addSubcommand((s) => s.setName('status').setDescription('Connection status'))
+      .addSubcommand((s) => s.setName('channel').setDescription('Change the voice channel')
+        .addChannelOption((o) => o.setName('channel').setDescription('New channel').setRequired(true).addChannelTypes(ChannelType.GuildVoice, ChannelType.GuildStageVoice)))
+      .addSubcommand((s) => s.setName('enable').setDescription('Enable persistence'))
+      .addSubcommand((s) => s.setName('disable').setDescription('Disable persistence (leaves voice)'))
+      .addSubcommand((s) => s.setName('reconnect').setDescription('Force a reconnect'))
+      .addSubcommand((s) => s.setName('config').setDescription('Show configuration'))),
+  ].map((c) => c.toJSON());
+}
 
 export function registerStayCommands(client: Client): void {
   const cmds = [
@@ -39,6 +62,7 @@ export function registerStayCommands(client: Client): void {
     if (!i.isChatInputCommand() || i.commandName !== 'stay') return;
     if (!i.guild) return;
     const { VoicePersist } = getModels();
+    const { connectAndStay } = await import('./index.js');
     const sub = i.options.getSubcommand();
     const guildId = i.guild.id;
 

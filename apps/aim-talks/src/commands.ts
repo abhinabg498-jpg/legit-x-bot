@@ -4,6 +4,24 @@ import { getModels, brandEmbed, successEmbed, errorEmbed, encryptSecret, maskSec
 
 const log = createLogger('talks-cmds');
 
+/** Raw command builder (for one-shot REST registration without a live client). */
+export function buildTalksCommandData() {
+  return [new SlashCommandBuilder()
+    .setName('talks')
+    .setDescription('AIM TALKS configuration')
+    .addSubcommand((s) => s.setName('status').setDescription('AI status for this server'))
+    .addSubcommand((s) => s.setName('toggle').setDescription('Enable/disable AI chat').addBooleanOption((o) => o.setName('enabled').setDescription('Enabled').setRequired(true)))
+    .addSubcommand((s) => s.setName('setmodel').setDescription('Set the AI model').addStringOption((o) => o.setName('model').setDescription('Model name (e.g. gpt-4o-mini)').setRequired(true)))
+    .addSubcommand((s) => s.setName('setkey').setDescription('Set the AI API key (stored encrypted)').addStringOption((o) => o.setName('key').setDescription('API key').setRequired(true)))
+    .addSubcommand((s) => s.setName('setendpoint').setDescription('Set a custom OpenAI-compatible endpoint').addStringOption((o) => o.setName('url').setDescription('Base URL e.g. https://api.openai.com/v1').setRequired(true)))
+    .addSubcommand((s) => s.setName('setprompt').setDescription('Custom personality prompt').addStringOption((o) => o.setName('prompt').setDescription('System prompt').setRequired(true)))
+    .addSubcommand((s) => s.setName('setlimit').setDescription('Rate limit per user per minute').addIntegerOption((o) => o.setName('rpm').setDescription('Requests per minute').setRequired(true).setMinValue(1).setMaxValue(60)))
+    .addSubcommand((s) => s.setName('clearmemory').setDescription('Clear your conversation history'))
+    .addSubcommand((s) => s.setName('usage').setDescription('Token usage stats'))
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
+    .toJSON()];
+}
+
 export function registerTalksCommands(client: Client): void {
   const cmd = new SlashCommandBuilder()
     .setName('talks')
