@@ -33,11 +33,14 @@ const NEP_ROMAN = [
   'tmro', 'naam', 'k ho', ' ho ', 'ho ki',
   'thiyo', 'thiya', 'auchha', 'aucha', 'hune ', 'bhane ', 'sathi haru', 'k gare', 'k vako',
 ];
-// Hindi/romanized hindi markers
+// Hindi/romanized hindi markers — roman script, common short phrases users actually type
 const HI_ROMAN = [
-  'kya', 'kaise', 'aap', 'aapka', 'tum', 'tumhara', 'main', 'mujhe', 'hamara', 'hai', 'hain',
-  'nahi', 'hota', 'karta', 'kar', 'kyun', 'kyu', 'achha', 'theek', 'yaar', 'bhai', 'didi',
-  'ghar', 'kaam', 'kal', 'aaj', 'kal', 'matlab', 'mat ', 'karo', 'karo',
+  'kya', 'kaise', 'kaisa', 'kaisi', 'kya haal', 'kya chal', 'chal raha', 'kya kar', 'kya ho', 'kya hua',
+  'aap', 'aapka', 'tum', 'tumhara', 'main', 'mujhe', 'hamara', 'hai', 'hain', 'hun', 'hoon',
+  'nahi', 'nhi', 'na', 'hota', 'hoti', 'karta', 'karti', 'kar', 'karo', 'kyun', 'kyu', 'kyunki',
+  'achha', 'theek', 'theek hai', 'thik hai', 'yaar', 'bhai', 'didi', 'bhaiya', 'dost', 'dostana',
+  'ghar', 'kaam', 'kam', 'office', 'school', 'college', 'kal', 'aaj', 'matlab', 'mat ', 'bata', 'sun', 'bol', 'dekh',
+  'pyaar', 'mohabbat', 'dil', 'raat', 'subah', 'shaam', 'din', 'aaj', 'kal', 'parso', 'kabhi', 'hamesha', 'tabhi',
 ];
 
 export function detectLanguage(text: string): Lang {
@@ -62,10 +65,10 @@ export function detectLanguage(text: string): Lang {
   const isMostlyEnglish = /^[\x00-\x7F\s.,!?'"()-]*$/.test(text) && nepScore === 0 && hiScore === 0;
 
   if (isMostlyEnglish && words > 0) return 'en';
-  if (nepScore >= 1 && hiScore >= 1) return 'mixed';
+  if (nepScore === 0 && hiScore === 0) return 'en';
   if (nepScore > hiScore) return 'ne-roman';
   if (hiScore > nepScore) return 'hi';
-  return 'en';
+  return 'mixed';
 }
 
 /** Human-readable language name for prompts. */
