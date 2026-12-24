@@ -13,6 +13,11 @@ interface AutoModConfig {
   antiScam: boolean;
   allowlistedDomains: string[];
   allowlistedInvites: string[];
+  spamDetection: boolean;
+  spamThreshold: number;      // messages per window
+  spamWindowSec: number;      // window in seconds
+  massMentionThreshold: number; // max mentions per message before flagging
+  duplicateDetection: boolean;
 }
 
 const DEFAULTS: AutoModConfig = {
@@ -22,6 +27,11 @@ const DEFAULTS: AutoModConfig = {
   antiScam: true,
   allowlistedDomains: ['discord.com', 'github.com', 'youtube.com', 'youtu.be', 'openai.com'],
   allowlistedInvites: [],
+  spamDetection: true,
+  spamThreshold: 8,
+  spamWindowSec: 10,
+  massMentionThreshold: 5,
+  duplicateDetection: true,
 };
 
 const INVITE_RE = /(?:discord\.gg|discord(?:app)?\.com\/invite)\/([\w-]+)/i;
@@ -32,11 +42,18 @@ const PHISHING_PATTERNS = [
   /st[e3]amc[o0]mmun[il1]ty/i, /d[il1]sc[o0]rd-?n[il1]tro/i, /free-?nitro/i,
   /dlscord/i, /d1scord/i, /discorcl/i, /steamcomunity/i,
   /\.ru\/gift/i, /airdrop-claim/i, /verify-metamask/i, /app-?metamask/i,
+  /discordapp-?gift/i, /discord-?gift/i, /nitro-?gift/i, /free-?steam/i,
+  /steam-?community\.ru/i, /steamcommuntiy/i, /steampowered-?gift/i,
+  /claim-?free/i, /free-?coins/i, /free-?v-?bucks/i, /free-?fortnite/i,
+  /discord-?app\.link/i, /discord-?gift/i, /gift-?discord/i,
 ];
 const SCAM_PATTERNS = [
   /\bfree\s*nitro\b/i, /\bgift\s*nitro\b/i, /\bfree\s*robux\b/i, /\bcoin\s*double\b/i,
   /\b1x1\.?bet\b/i, /\bselling\s*cheap\s*accounts\b/i, /\bsend\s*(?:me\s*)?your\s*(?:password|token)\b/i,
   /\bsteamcommunity\.com\/gift\b/i, /\bplease\s*vote\s*for\s*me\b.*\blogin\b/i,
+  /\bclaim\s*your\s*reward\b/i, /\bverify\s*your\s*account\b/i, /\baccount\s*suspended\b/i,
+  /\bclick\s*here\s*to\s*claim\b/i, /\bfree\s*skin\b/i, /\bskin\s*generator\b/i,
+  /\blogin\s*to\s*claim\b/i, /\bairdrop\s*claim\b/i, /\bfree\s*airdrop\b/i,
 ];
 
 export async function inspectMessage(content: string, cfg: AutoModConfig): Promise<{ violation: string | null; detail: string }> {
@@ -78,6 +95,44 @@ export function registerAutoMod(client: Client): void {
       const amcfg = ((cfgRow?.antispamConfig ?? {}) as Record<string, unknown>).automod ?? {};
       const cfg = { ...DEFAULTS, ...(amcfg as object) } as AutoModConfig;
       if (msg.member.permissions.has('ManageMessages')) return; // staff exempt
+
+      // --- spam detection: rapid messages from same user ---
+      if (cfg.spamDetection) {
+        const { rateLimit } = await import('@legitx/shared');
+        const { ok } = await rateLimit(`automod-spam:${msg.guild.id}:${msg.author.id}`, cfg.spamThreshold, cfg.spamWindowSec);
+        if (!ok) {
+          await msg.delete().catch(() => null);
+          await SecurityEvent.create({
+            guildId: msg.guild.id, type: 'automod_spam', severity: 'medium',
+            actorId: msg.author.id, actorTag: msg.author.tag,
+            targetType: 'message', targetId: msg.id,
+            details: { detail: `spam: >${cfg.spamThreshold} msgs in ${cfg.spamWindowSec}s`, channel: msg.channelId },
+            riskScore: 40, actionTaken: 'message_deleted',
+          }).catch(() => null);
+          await (msg.channel as import('discord.js').TextChannel).send(`🛡️ ${msg.author}, slow down — too many messages.`)
+            .then((m) => setTimeout(() => m.delete().catch(() => null), 5000)).catch(() => null);
+          return;
+        }
+      }
+
+      // --- duplicate detection: identical messages ---
+      if (cfg.duplicateDetection) {
+        const recent = await msg.channel.messages.fetch({ limit: 5 }).catch(() => null);
+        if (recent) {
+          const dupes = recent.filter((m) => m.author?.id === msg.author.id && m.content === msg.content && m.id !== msg.id);
+          if (dupes.size >= 2) {
+            await msg.delete().catch(() => null);
+            await SecurityEvent.create({
+              guildId: msg.guild.id, type: 'automod_duplicate', severity: 'low',
+              actorId: msg.author.id, actorTag: msg.author.tag,
+              targetType: 'message', targetId: msg.id,
+              details: { detail: `duplicate message (${dupes.size}+ identical)`, channel: msg.channelId },
+              riskScore: 20, actionTaken: 'message_deleted',
+            }).catch(() => null);
+            return;
+          }
+        }
+      }
 
       // --- mass mention guard: @everyone/@here from normal users ---
       // 1st strike: delete + report. 2nd+ strike: delete + report + 1-day timeout.
