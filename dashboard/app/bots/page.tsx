@@ -2,7 +2,7 @@
 import { getSession } from '@/lib/session';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { Zap, Music, Users, Bot, Wifi } from 'lucide-react';
+import { Zap, Music, Users, Bot, Wifi } from 'lucide.react';
 
 const BOTS = [
   {
@@ -49,56 +49,55 @@ export default async function BotsHub() {
   if (!session?.isLoggedIn) redirect('/login');
 
   return (
-    <div className="min-h-screen bg-bg">
-      <div className="ml-64">
-        <header className="border-b border-border bg-surface sticky top-0 z-20">
-          <div className="flex items-center justify-between px-6 py-4">
+    <div className="min-h-screen bg-[#0a0a0f]">
+      <div className="ml-0">
+        <header className="border-b border-white/10 bg-[#0a0a0f]/90 backdrop-blur sticky top-0 z-20">
+          <div className="flex items-center justify-between px-6 py-4 max-w-7xl mx-auto">
             <div>
-              <h1 className="font-display font-bold text-xl">Bot Hub</h1>
-              <p className="text-text-muted text-sm">Add bots to your servers and manage each one from its dedicated dashboard.</p>
+              <h1 className="font-bold text-xl">Bot Hub</h1>
+              <p className="text-white/60 text-sm">Select a bot to manage — all four LEGIT X bots are listed below.</p>
             </div>
             <Link
-              href="/api/auth/login"
-              className="px-4 py-2 rounded-lg bg-accent text-[#0a0a0f] font-bold text-sm hover:bg-accent-hover transition-colors"
+              href="/api/auth/logout"
+              className="px-4 py-2 rounded-lg border border-white/20 text-white/80 text-[13px] font-medium hover:bg-white/5 transition-colors"
             >
-              Add Bot via Discord OAuth
+              Logout
             </Link>
           </div>
         </header>
 
-        <main className="p-6">
+        <main className="p-6 max-w-7xl mx-auto">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
             {BOTS.map((bot) => (
               <Link
                 key={bot.id}
                 href={bot.route}
-                className="card p-5 hover:border-accent/50 transition-all group"
+                className="card p-6 hover:border-accent/60 transition-colors group block"
               >
                 <div className={`w-12 h-12 rounded-xl ${bot.color}/20 flex items-center justify-center mb-5 group-hover:${bot.color} transition-colors`}>
                   <bot.icon size={22} className={`${bot.color}`} />
                 </div>
-                <h3 className="font-display font-bold text-lg mb-1">{bot.name}</h3>
-                <p className="text-[12px] text-text-secondary leading-relaxed mb-5">{bot.desc}</p>
+                <h3 className="font-bold text-lg mb-1">{bot.name}</h3>
+                <p className="text-[12px] text-white/60 leading-relaxed mb-5">{bot.desc}</p>
                 <div className="grid grid-cols-2 gap-3">
-                  <button className="btn btn-secondary text-xs w-full">
+                  <button className="btn-secondary w-full text-xs">
                     Open Dashboard
                   </button>
                   <span className="flex items-center justify-center gap-1 text-[10px]">
-                    <Wifi size={10} className="text-success" />
-                    <span className="text-success font-bold">Online</span>
+                    <Wifi size={10} className="text-[#30C98B]" />
+                    <span className="text-[#30C98B] font-bold">Online</span>
                   </span>
                 </div>
               </Link>
             ))}
           </div>
 
-          <div className="mt-10 card p-6 border-t-0">
-            <h2 className="font-display font-bold text-lg mb-4">How to add a bot</h2>
-            <ol className="list-decimal list-inside text-text-secondary text-sm space-y-2">
-              <li>Click <strong>Add Bot via Discord OAuth</strong> above.</li>
-              <li>Select the server where you have <strong>Manage Server</strong> permission.</li>
-              <li>Authorize the bot — it will appear in your server immediately.</li>
-              <li>Return here and click <strong>Open Dashboard</strong> on any bot card to configure it.</li>
+          <div className="mt-12 card p-6 border-t-0">
+            <h2 className="font-bold text-lg mb-4">How to add a bot</h2>
+            <ol className="list-decimal list-inside text-white/60 text-sm space-y-2">
+              <li>You're already logged in — select any bot card above to open its dashboard.</li>
+              <li>To add a bot to a new server, use the <strong>Invite</strong> button inside each bot's dashboard.</li>
+              <li>Each bot has its own dedicated route: /dashboard/secure-aim-x, /dashboard/aim-stays, /dashboard/aim-music, /dashboard/aim-talks.</li>
             </ol>
           </div>
         </main>
