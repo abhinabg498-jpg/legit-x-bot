@@ -1,4 +1,4 @@
-// language: TypeScript, package: @legitx/shared
+﻿// language: TypeScript, package: @legitx/shared
 // Shared bot bootstrap: client creation, graceful shutdown, process
 // supervision concerns (unhandled rejection logging), health self-check.
 import { Client, GatewayIntentBits, Partials, ActivityType, Events } from 'discord.js';
@@ -13,7 +13,7 @@ export interface BootstrapOptions {
   partials?: Partials[];
   /** Called once DB is ready and client is logged in. Register listeners here. */
   setup: (ctx: { client: Client; log: Logger; env: BotEnv }) => Promise<void>;
-  presence?: () => { name: string; type: ActivityType; state?: string };
+  presence?: () => { name: string; type: ActivityType; state?: string; status?: 'online' | 'dnd' | 'idle' | 'invisible'; }
 }
 
 export async function bootstrapBot(opts: BootstrapOptions): Promise<void> {
@@ -22,7 +22,7 @@ export async function bootstrapBot(opts: BootstrapOptions): Promise<void> {
   process.on('unhandledRejection', (r) => log.error('unhandledRejection', { reason: String(r) }));
   process.on('uncaughtException', (e) => log.error('uncaughtException', { error: e.stack ?? String(e) }));
 
-  // 1. env — fail loudly with variable names
+  // 1. env â€” fail loudly with variable names
   let env: BotEnv;
   try {
     env = loadBotEnv(opts.name);
@@ -48,10 +48,10 @@ export async function bootstrapBot(opts: BootstrapOptions): Promise<void> {
   });
 
   client.once(Events.ClientReady, async (c) => {
-    log.info(`logged in as ${c.user.tag} (${c.user.id}) — ${c.guilds.cache.size} guilds`);
+    log.info(`logged in as ${c.user.tag} (${c.user.id}) â€” ${c.guilds.cache.size} guilds`);
     if (opts.presence) {
       const p = opts.presence();
-      c.user.setPresence({ activities: [{ name: p.name, type: p.type, state: p.state }], status: 'online' });
+      c.user.setPresence({ activities: [{ name: p.name, type: p.type, state: p.state }], status: p.status ?? 'online' });
     }
     try {
       await opts.setup({ client, log, env });
@@ -62,7 +62,7 @@ export async function bootstrapBot(opts: BootstrapOptions): Promise<void> {
   });
 
   const shutdown = async (sig: string) => {
-    log.info(`${sig} received — shutting down`);
+    log.info(`${sig} received â€” shutting down`);
     try { await client.destroy(); } catch { /* already down */ }
     try { await closeDb(); } catch { /* best effort */ }
     process.exit(0);
@@ -73,7 +73,7 @@ export async function bootstrapBot(opts: BootstrapOptions): Promise<void> {
   try {
     await client.login(env.token);
   } catch (e) {
-    log.error('discord login failed — check token', { error: e instanceof Error ? e.message : String(e) });
+    log.error('discord login failed â€” check token', { error: e instanceof Error ? e.message : String(e) });
     process.exit(1);
   }
 }

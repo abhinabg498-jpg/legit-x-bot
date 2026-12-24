@@ -18,8 +18,7 @@ await bootstrapBot({
     GatewayIntentBits.MessageContent,
   ],
   partials: [Partials.Message, Partials.Channel],
-  presence: () => ({ name: '🎧 /play',
-    type: ActivityType.Listening }),
+  presence: () => ({ name: '🎵 /play', type: ActivityType.Listening, status: 'online' as const }),
   setup: async ({ client, log }) => {
     distube = new DisTube(client, {
       plugins: [new YouTubePlugin()],

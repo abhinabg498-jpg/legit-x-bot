@@ -98,11 +98,8 @@ async function connectAndStay(client: Client, guildId: string, channelId: string
 }
 
 async function scheduleReconnect(client: Client, guildId: string, channelId: string, attempt: number): Promise<void> {
-  if (attempt > 10) {
-    await updateStatus(guildId, 'reconnecting', `giving up after ${attempt} attempts`);
-    return;
-  }
-  const delay = Math.min(30_000, 1000 * 2 ** attempt) + Math.random() * 1000;
+  // never give up: retry forever with capped backoff (15s steady-state after ~10 tries)
+  const delay = Math.min(15_000, 1000 * 2 ** attempt) + Math.random() * 1000;
   setTimeout(async () => {
     const { VoicePersist } = getModels();
     const cfg = await VoicePersist.findOne({ where: { guildId } });
@@ -138,7 +135,7 @@ async function restoreAll(client: Client): Promise<void> {
 await bootstrapBot({
   name: 'aim-stay',
   intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates],
-  presence: () => ({ name: '📞 in your voice channel', type: ActivityType.Custom, state: '📞 holding the line' }),
+  presence: () => ({ name: '📍 24/7 voice — LEGIT AIM', type: ActivityType.Custom, state: 'LEGIT AIM 24/7', status: 'dnd' as const }),
   setup: async ({ client, log }) => {
     await registerStayCommands(client);
     await restoreAll(client as Client);

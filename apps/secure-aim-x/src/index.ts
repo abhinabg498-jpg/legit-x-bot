@@ -1,4 +1,4 @@
-// language: TypeScript, bot: SECURE AIM X — entrypoint
+﻿// language: TypeScript, bot: SECURE AIM X â€” entrypoint
 import { bootstrapBot, GatewayIntentBits } from '@legitx/shared';
 import { Partials, ActivityType } from 'discord.js';
 import { registerCommands } from './commands/index.js';
@@ -25,7 +25,7 @@ await bootstrapBot({
     GatewayIntentBits.DirectMessages,
   ],
   partials: [Partials.Message, Partials.Channel, Partials.Reaction, Partials.GuildMember],
-  presence: () => ({ name: 'over the server 🛡️', type: ActivityType.Watching }),
+  presence: () => ({ name: 'over the server 🛡️', type: ActivityType.Watching, status: 'dnd' as const }),
   setup: async ({ client, log }) => {
     await registerCommands(client);
     await registerSecurityListeners(client);

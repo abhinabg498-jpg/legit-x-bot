@@ -14,7 +14,7 @@ await bootstrapBot({
     GatewayIntentBits.DirectMessages,
   ],
   partials: [Partials.Message, Partials.Channel],
-  presence: () => ({ name: '💬 chat with me', type: ActivityType.Listening }),
+  presence: () => ({ name: 'AI chat — LEGIT AIM', type: ActivityType.Listening, status: 'online' as const }),
   setup: async ({ client, log }) => {
     await registerTalksHandlers(client);
     await registerTalksCommands(client);
