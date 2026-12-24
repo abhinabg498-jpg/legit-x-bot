@@ -7,8 +7,10 @@
     "start": "tsx src/index.ts"
   },
   "dependencies": {
+    "@distube/youtube": "^1.1.0",
     "@legitx/shared": "*",
     "discord.js": "^14.16.3",
+    "distube": "^5.2.3",
     "lavalink-client": "^2.4.0"
   },
   "devDependencies": {
