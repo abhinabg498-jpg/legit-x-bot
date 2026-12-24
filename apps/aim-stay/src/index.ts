@@ -135,7 +135,7 @@ async function restoreAll(client: Client): Promise<void> {
 await bootstrapBot({
   name: 'aim-stay',
   intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates],
-  presence: () => ({ name: 'ðŸ“ 24/7 voice â€” LEGIT AIM', type: ActivityType.Custom, state: 'LEGIT AIM 24/7', status: 'online' as const }),
+  presence: () => ({ name: '📌 STAY 24/7 ON CHANNEL · BUILD BY LEGIT AIM', type: ActivityType.Custom, state: '📌 24/7 in your voice channel — I never leave', status: 'dnd' as const }),
   setup: async ({ client, log }) => {
     await registerStayCommands(client);
     await restoreAll(client as Client);

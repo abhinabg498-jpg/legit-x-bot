@@ -61,8 +61,8 @@ export const optionalEnv = {
   }),
   openai: () => ({
     apiKey: optional('OPENAI_API_KEY'),
-    baseUrl: optional('OPENAI_BASE_URL') ?? 'https://api.openai.com/v1',
-    model: optional('OPENAI_MODEL') ?? 'gpt-4o-mini',
+    baseUrl: optional('OPENAI_BASE_URL') ?? 'https://api.groq.com/openai/v1',
+    model: optional('OPENAI_MODEL') ?? 'openai/gpt-oss-120b',
     fallbackKey: optional('OPENAI_FALLBACK_API_KEY'),
     fallbackUrl: optional('OPENAI_FALLBACK_BASE_URL'),
   }),
