@@ -2,7 +2,7 @@
 import { getSession } from '@/lib/session';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { Zap, Music, Users, Bot, Wifi } from 'lucide.react';
+import { Zap, Music, Users, Bot, Wifi } from 'lucide-react';
 
 const BOTS = [
   {

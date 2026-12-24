@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
-import { ShieldCheck, Bot, Music, Users, Zap, Activity, Globe, Lock, Mail, ArrowRight } from 'lucide-react';
+import { ShieldCheck, Bot, Music, Users, Zap, Activity, Globe, Lock, Mail, ArrowRight, Terminal } from 'lucide-react';
 
 const botList = [
   { id: 'secure-aim-x', name: 'SECURE AIM X', icon: ShieldCheck, color: 'text-accent', desc: 'AI security guard — mass-mention protection, anti-nuke, auto-mod' },

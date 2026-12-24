@@ -11,18 +11,18 @@
     "db:push": "drizzle-kit push"
   },
   "dependencies": {
-    "@legitx/shared": "*",
+    "@legitx/shared": "^1.0.0",
     "@neondatabase/serverless": "^0.10.4",
     "drizzle-orm": "^0.41.0",
+    "drizzle-zod": "^0.7.1",
     "framer-motion": "^15.0.3",
-    "iron-session": "^8.0.3",
+    "iron-session": "^8.0.4",
     "lucide-react": "^0.454.0",
-    "next": "^14.2.15",
+    "next": "^14.2.35",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "recharts": "^3.11.3",
-    "zod": "^3.24.2",
-    "drizzle-zod": "^0.7.0"
+    "zod": "^3.25.76"
   },
   "devDependencies": {
     "@types/node": "^22.9.0",
