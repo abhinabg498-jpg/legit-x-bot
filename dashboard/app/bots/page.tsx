@@ -1,15 +1,14 @@
-// language: TypeScript, dashboard — Bot Selector Hub (/bots) with real status
-import { useState, useEffect } from 'react';
+// language: TypeScript, dashboard — Bot Selector Hub (/bots)
 import { getSession } from '@/lib/session';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { Zap, Music, Users, Bot, Wifi } from 'lucide.react';
+import BotCard from '@/components/BotCard.client';
 
 const BOTS = [
   {
     id: 'secure-aim-x',
     name: 'SECURE AIM X',
-    icon: Zap,
+    iconKey: 'zap',
     color: 'text-accent',
     desc: 'AI security guard — mass-mention protection, anti-nuke, auto-mod, tickets',
     route: '/dashboard/secure-aim-x',
@@ -17,7 +16,7 @@ const BOTS = [
   {
     id: 'aim-stays',
     name: 'AIM STAYS',
-    icon: Users,
+    iconKey: 'users',
     color: 'text-emerald-400',
     desc: '24/7 voice presence & screen share — never leaves your VC',
     route: '/dashboard/aim-stays',
@@ -25,7 +24,7 @@ const BOTS = [
   {
     id: 'aim-music',
     name: 'AIM MUSIC',
-    icon: Music,
+    iconKey: 'music',
     color: 'text-purple-400',
     desc: '24/7 music player — queues, filters, DJ controls, radio mode',
     route: '/dashboard/aim-music',
@@ -33,7 +32,7 @@ const BOTS = [
   {
     id: 'aim-talks',
     name: 'AIM TALKS',
-    icon: Bot,
+    iconKey: 'bot',
     color: 'text-blue-400',
     desc: 'Trilingual AI chatbot — EN / हिंदी / नेपाली with roast-back',
     route: '/dashboard/aim-talks',
@@ -41,30 +40,8 @@ const BOTS = [
 ];
 
 export default async function BotsHub() {
-  let session;
-  try {
-    session = await getSession();
-  } catch {
-    session = { isLoggedIn: false };
-  }
+  const session = await getSession();
   if (!session?.isLoggedIn) redirect('/login');
-
-  const [botStatus, setBotStatus] = useState<Record<string, { online: boolean }>>({});
-
-  useEffect(() => {
-    let cancelled = false;
-    fetch('/api/bots')
-      .then((r) => r.json())
-      .then((data: any) => {
-        if (!cancelled && data.bots) {
-          const map: Record<string, { online: boolean }> = {};
-          data.bots.forEach((b: any) => { map[b.botId] = { online: b.online }; });
-          setBotStatus(map);
-        }
-      })
-      .catch(() => { /* silent */ });
-    return () => { cancelled = true; };
-  }, []);
 
   return (
     <div className="min-h-screen bg-[#0a0a0f]">
@@ -86,33 +63,9 @@ export default async function BotsHub() {
 
         <main className="p-6 max-w-7xl mx-auto">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-            {BOTS.map((bot) => {
-              const isOnline = botStatus[bot.id]?.online ?? false;
-              return (
-                <Link
-                  key={bot.id}
-                  href={bot.route}
-                  className="card p-6 hover:border-accent/60 transition-colors group block"
-                >
-                  <div className={`w-12 h-12 rounded-xl ${bot.color}/20 flex items-center justify-center mb-5 group-hover:${bot.color} transition-colors border border-white/10`}>
-                    <bot.icon size={22} className={`${bot.color}`} />
-                  </div>
-                  <h3 className="font-bold text-lg mb-1">{bot.name}</h3>
-                  <p className="text-[12px] text-white/60 leading-relaxed mb-5">{bot.desc}</p>
-                  <div className="grid grid-cols-2 gap-3">
-                    <button className="btn-secondary w-full text-xs">
-                      Open Dashboard
-                    </button>
-                    <span className="flex items-center justify-center gap-1 text-[10px]">
-                      <Wifi size={10} className={isOnline ? 'text-[#30C98B]' : 'text-[#F04452]'}/>
-                      <span className={`text-[10px] font-bold ${isOnline ? 'text-[#30C98B]' : 'text-[#F04452]'}`}>
-                        {isOnline ? 'Online' : 'Offline'}
-                      </span>
-                    </span>
-                  </div>
-                </Link>
-              );
-            })}
+            {BOTS.map((bot) => (
+              <BotCard key={bot.id} {...bot} />
+            ))}
           </div>
 
           <div className="mt-12 card p-6 border-t-0">

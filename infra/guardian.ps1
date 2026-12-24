@@ -1,5 +1,6 @@
-﻿# language: PowerShell â€” LEGIT X bot guardian: starts all 4 bots, restarts on crash, logs to logs/
-# Register once as a Scheduled Task (SYSTEM, at boot) â€” see infra\install-autostart.ps1
+﻿# language: PowerShell — LEGIT X bot guardian: starts all 4 bots, restarts on crash, loops forever
+# Register once as a Scheduled Task (SYSTEM, at boot) — see infra\install-autostart.ps1
+# Runs as a background service: checks every 30s, restarts any dead bot.
 
 $root = 'E:\LEGIT X'
 $bots = @(
@@ -16,20 +17,27 @@ function Test-BotAlive($name) {
 }
 
 $env:FFMPEG_PATH = 'C:\Users\Admin\AppData\Local\Microsoft\WinGet\Packages\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\ffmpeg-9.1-full_build\bin'
-$env:Path = "$env:Path;$bin"
 $nodeExe = (Get-Command node.exe).Source
 $tsxPath = Join-Path $root 'node_modules\tsx\dist\cli.mjs'
 
-foreach ($bot in $bots) {
-    if (Test-BotAlive $bot.Name) { continue }  # already running â€” never double-start
+Write-Host "[guardian] starting loop — will restart dead bots every 30s"
 
-    # quote every path â€” 'E:\LEGIT X' has a space; unquoted, node splits argv on it
-    Start-Process -FilePath $nodeExe `
-        -ArgumentList "`"$tsxPath`"", "`"$(Join-Path $root $bot.Script)`"" `
-        -WorkingDirectory $root `
-        -WindowStyle Hidden `
-        -RedirectStandardOutput (Join-Path $root "logs\$($bot.Name).log") `
-        -RedirectStandardError (Join-Path $root "logs\$($bot.Name).err.log")
+while ($true) {
+    foreach ($bot in $bots) {
+        $alive = Test-BotAlive $bot.Name
+        if (-not $alive) {
+            Write-Host "[guardian] $($bot.Name) is DOWN — restarting at $(Get-Date -Format 'HH:mm:ss')"
+            try {
+                Start-Process -FilePath $nodeExe `
+                    -ArgumentList "`"$tsxPath`"", "`"$(Join-Path $root $bot.Script)`"" `
+                    -WorkingDirectory $root `
+                    -WindowStyle Hidden `
+                    -RedirectStandardOutput (Join-Path $root "logs\$($bot.Name).log") `
+                    -RedirectStandardError (Join-Path $root "logs\$($bot.Name).err.log")
+            } catch {
+                Write-Host "[guardian] failed to start $($bot.Name): $_"
+            }
+        }
+    }
+    Start-Sleep -Seconds 30
 }
-
-Write-Host "[guardian] all 4 bots ensured at $(Get-Date -Format 'HH:mm:ss')"

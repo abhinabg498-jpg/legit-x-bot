@@ -3,7 +3,7 @@ export const runtime = 'edge';
 
 import { ImageResponse } from 'next/og';
 
-export async function GET() {
+export default async function() {
   return new ImageResponse(
     (
       <div
