@@ -14,6 +14,8 @@ export interface BootstrapOptions {
   /** Called once DB is ready and client is logged in. Register listeners here. */
   setup: (ctx: { client: Client; log: Logger; env: BotEnv }) => Promise<void>;
   presence?: () => { name: string; type: ActivityType; state?: string; status?: 'online' | 'dnd' | 'idle' | 'invisible'; }
+  /** Fleet heartbeat identity — when set, the bot posts online status to Neon every 30s. */
+  heartbeat?: { botId: string; name: string };
 }
 
 export async function bootstrapBot(opts: BootstrapOptions): Promise<void> {
@@ -58,6 +60,16 @@ export async function bootstrapBot(opts: BootstrapOptions): Promise<void> {
     } catch (e) {
       log.error('setup failed', { error: e instanceof Error ? e.stack : String(e) });
       process.exit(1);
+    }
+
+    // fleet heartbeat — report online status to dashboard
+    if (opts.heartbeat) {
+      const { startHeartbeat } = await import('./heartbeat.js');
+      const hb = startHeartbeat(opts.heartbeat.botId, opts.heartbeat.name, () => ({
+        guildCount: client.guilds.cache.size,
+        latency: client.ws.ping ?? 0,
+      }));
+      client.once(Events.ShardDisconnect, () => clearInterval(hb));
     }
   });
 

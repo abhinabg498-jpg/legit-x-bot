@@ -89,14 +89,19 @@ export function registerTalksHandlers(client: Client): void {
         }
 
         const provider = new AiProvider({ ...cfg, temperature: cfgRow?.temperature ?? 0.9 }, 'aim-talks', isDM ? null : msg.guild.id);
-        // custom persona REPLACES personality but language rules are ALWAYS appended —
-        // a short admin prompt like "BE SARCASTIC" must never strip the trilingual behavior
-        const langRules = talksSystemPrompt(lang)
-          .split('\n\n')
-          .filter((block) => block.startsWith('Language:') || block.startsWith('ROAST RULE:'))
+        // custom persona REPLACES personality but the load-bearing rules are ALWAYS
+        // appended — identity lock, comprehension, no-limit roast, language matching.
+        const blocks = talksSystemPrompt(lang).split('\n\n');
+        const pinned = blocks
+          .filter((b) =>
+            b.startsWith('IDENTITY LOCK:') ||
+            b.startsWith('COMPREHENSION RULE') ||
+            b.startsWith('ROAST & OFFENSIVE') ||
+            b.startsWith('Hard limits:') ||
+            b.startsWith('Language:'))
           .join('\n\n');
         const system = cfgRow?.systemPrompt
-          ? `${cfgRow.systemPrompt}\n\n${langRules}`
+          ? `${cfgRow.systemPrompt}\n\n${pinned}`
           : talksSystemPrompt(lang);
 
         const result = await provider.chat(

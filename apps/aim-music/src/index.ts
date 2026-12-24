@@ -20,7 +20,8 @@ await bootstrapBot({
     GatewayIntentBits.MessageContent,
   ],
   partials: [Partials.Message, Partials.Channel],
-  presence: () => ({ name: '🎵 THE BEST MUSIC BY LEGIT AIM', type: ActivityType.Listening, state: '🎧 /play to start', status: 'online' as const }),
+  presence: () => ({ name: '🎵 THE BEST MUSIC BY LEGIT AIM', type: ActivityType.Listening, state: '🎧 /play · /search · /skip · /stop · /queue · /volume · /loop · /shuffle · /nowplaying | YouTube streaming | Dashboard: legit-x-dashboard.vercel.app', status: 'online' as const }),
+  heartbeat: { botId: 'aim-music', name: 'AIM MUSIC' },
   setup: async ({ client, log }) => {
     distube = new DisTube(client, {
       plugins: [new YouTubePlugin()],

@@ -9,7 +9,8 @@
   "dependencies": {
     "@discordjs/voice": "^0.19.2",
     "@legitx/shared": "*",
-    "discord.js": "^14.16.3"
+    "discord.js": "^14.16.3",
+    "tweetnacl": "^1.0.3"
   },
   "devDependencies": {
     "tsx": "^4.19.2"

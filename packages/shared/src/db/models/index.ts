@@ -273,6 +273,13 @@ export function registerAll(seq: Sequelize) {
     count: { type: DataTypes.INTEGER, defaultValue: 1 }, updatedAt: now(),
   }, { indexes: [{ fields: ['guildId', 'userId'], unique: true }] });
 
+  def('AdminMentionWatch', {
+    guildId: gid(), userId: uid(), addedBy: uid(),
+    emoji: { type: DataTypes.STRING(100), defaultValue: '🛡️' },
+    enabled: { type: DataTypes.BOOLEAN, defaultValue: true },
+    createdAt: now(), updatedAt: now(),
+  }, { indexes: [{ unique: true, fields: ['guildId', 'userId'] }] });
+
   def('MusicSettings', {
     guildId: { ...gid(), unique: true },
     defaultVolume: { type: DataTypes.INTEGER, defaultValue: 60 },
@@ -311,12 +318,24 @@ export function registerAll(seq: Sequelize) {
     guildId: { ...gid(), unique: true },
     channelId: { type: DataTypes.STRING(20), allowNull: false },
     enabled: { type: DataTypes.BOOLEAN, defaultValue: true },
+    screenshareEnabled: { type: DataTypes.BOOLEAN, defaultValue: true },
     configuredBy: uid(),
     lastStatus: { type: DataTypes.STRING(24), defaultValue: 'disabled' },
     lastError: DataTypes.TEXT,
     reconnectCount: { type: DataTypes.INTEGER, defaultValue: 0 },
     createdAt: now(), updatedAt: now(),
   });
+
+  def('BotStatus', {
+    botId: { ...gid(), unique: true },
+    name: { type: DataTypes.STRING(60), allowNull: false },
+    online: { type: DataTypes.BOOLEAN, defaultValue: false },
+    lastSeen: { type: DataTypes.DATE, defaultValue: DataTypes.NOW },
+    guildCount: { type: DataTypes.INTEGER, defaultValue: 0 },
+    latency: { type: DataTypes.INTEGER, defaultValue: 0 },
+    version: { type: DataTypes.STRING(20), defaultValue: '1.0.0' },
+    createdAt: now(), updatedAt: now(),
+  }, { indexes: [{ fields: ['botId'], unique: true }] });
 
   // ---- associations (by modelName) ----
   const m = seq.models;

@@ -7,55 +7,52 @@ import {
   LayoutDashboard, ShieldCheck, Activity, Brain, Bomb, Users, Bot, Server,
   Smile, Wand2, Ticket, ScrollText, Sparkles, FileBarChart, History,
   Plug, Bell, KeyRound, Settings, Terminal, ChevronLeft, ChevronDown,
-  Search, Menu, X, LogOut, ExternalLink,
+  Search, Menu, X, LogOut, ExternalLink, Monitor, Globe, Music,
 } from 'lucide-react';
 import { apiJson } from '@/lib/client';
 
 type NavItem = { tab?: string; href?: string; label: string; icon: typeof LayoutDashboard };
 type NavSection = { title: string; items: NavItem[] };
 
-// tab = deep-link into the guild workspace's tab engine; href = standalone page
 const NAV: NavSection[] = [
   {
-    title: 'Overview',
+    title: 'Fleet',
     items: [
-      { tab: 'overview', label: 'Overview', icon: LayoutDashboard },
-      { tab: 'security', label: 'Security Center', icon: ShieldCheck },
-      { tab: 'events', label: 'Live Activity', icon: Activity },
-      { tab: 'incidents', label: 'Threat Intelligence', icon: Brain },
+      { tab: 'overview', label: 'Bot Fleet', icon: Monitor },
+      { tab: 'secure-aim-x', label: 'SECURE AIM X', icon: ShieldCheck },
+      { tab: 'aim-music', label: 'AIM MUSIC', icon: Music as any },
+      { tab: 'aim-stay', label: 'AIM STAY', icon: Users },
+      { tab: 'aim-talks', label: 'AIM TALKS', icon: Bot },
     ],
   },
   {
-    title: 'Protection',
+    title: 'Security',
     items: [
+      { tab: 'security', label: 'Security Center', icon: ShieldCheck },
       { tab: 'antinuke', label: 'Anti-Nuke', icon: Bomb },
       { tab: 'antiraid', label: 'Anti-Raid', icon: Users },
       { tab: 'antispam', label: 'Anti-Spam', icon: ShieldCheck },
-      { tab: 'trust', label: 'Trusted Users', icon: KeyRound },
-      { tab: 'trust', label: 'Trusted Bots', icon: Bot },
+      { tab: 'incidents', label: 'Incidents', icon: Brain },
     ],
   },
   {
     title: 'Management',
     items: [
       { tab: 'emoji', label: 'Emoji Manager', icon: Smile },
-      { tab: 'emoji', label: 'Emoji Automation', icon: Wand2 },
       { tab: 'tickets', label: 'Ticket System', icon: Ticket },
       { tab: 'events', label: 'Logging', icon: ScrollText },
     ],
   },
   {
-    title: 'Intelligence',
+    title: 'AI & Music',
     items: [
       { tab: 'ai', label: 'AI Security', icon: Sparkles },
-      { tab: 'incidents', label: 'Security Reports', icon: FileBarChart },
-      { tab: 'incidents', label: 'Incident History', icon: History },
+      { tab: 'ai', label: 'AI Chat Settings', icon: Bot },
     ],
   },
   {
     title: 'Configuration',
     items: [
-      { tab: 'ai', label: 'Integrations', icon: Plug },
       { tab: 'security', label: 'Notifications', icon: Bell },
       { tab: 'trust', label: 'Permissions', icon: KeyRound },
       { tab: 'overview', label: 'General Settings', icon: Settings },
@@ -88,20 +85,19 @@ export function DashboardShell({
 
   const sidebar = (
     <aside className={`${collapsed ? 'w-[64px]' : 'w-[236px]'} transition-[width] duration-200 ease-out shrink-0 h-screen sticky top-0 flex flex-col bg-sidebar border-r border-border max-lg:hidden`}>
-      {/* brand */}
       <div className="h-14 flex items-center gap-2.5 px-3.5 border-b border-border">
-        <div className="w-8 h-8 rounded-lg bg-accent flex items-center justify-center shrink-0 shadow-accent-glow">
-          <ShieldCheck size={17} className="text-white" strokeWidth={2.2} />
+        <div className="w-8 h-8 rounded-xl bg-accent flex items-center justify-center shrink-0 shadow-accent-glow">
+          <ShieldCheck size={17} className="text-[#0a0a0f]" strokeWidth={2.2} />
         </div>
         {!collapsed && (
           <div className="min-w-0">
-            <div className="font-display font-bold text-[13px] leading-tight tracking-tight truncate">SECURE AIM X</div>
-            <div className="text-2xs text-text-muted leading-tight">Security Console</div>
+            <div className="font-display font-bold text-[13px] leading-tight tracking-tight truncate text-accent">LEGIT X</div>
+            <div className="font-display font-bold text-[13px] leading-tight tracking-tight truncate text-text-primary">BOTS</div>
+            <div className="text-2xs text-text-muted leading-tight">Unified Bot Dashboard</div>
           </div>
         )}
       </div>
 
-      {/* nav */}
       <nav className="flex-1 overflow-y-auto py-3 px-2 space-y-4">
         {NAV.map((section) => (
           <div key={section.title}>
@@ -110,7 +106,7 @@ export function DashboardShell({
               {section.items.map((item) => {
                 const href = item.tab && guildBase ? `${guildBase}?tab=${item.tab}` : (item.href ?? guildBase ?? '/dashboard');
                 const active = !!item.tab && item.tab === activeTab && pathname.startsWith('/dashboard/guild');
-                const Icon = item.icon;
+                const Icon = item.icon as any;
                 return (
                   <Link key={section.title + item.label} href={href} title={collapsed ? item.label : undefined}
                     className={active ? 'nav-item-active' : 'nav-item'}>
@@ -124,7 +120,6 @@ export function DashboardShell({
         ))}
       </nav>
 
-      {/* collapse */}
       <button onClick={() => setCollapsed(!collapsed)}
         className="h-10 border-t border-border text-text-muted hover:text-text-primary hover:bg-elevated transition-colors flex items-center justify-center gap-2 text-xs">
         <ChevronLeft size={14} className={`transition-transform duration-200 ${collapsed ? 'rotate-180' : ''}`} />
@@ -137,13 +132,12 @@ export function DashboardShell({
     <div className="flex min-h-screen">
       {sidebar}
 
-      {/* mobile drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div className="absolute inset-0 bg-black/60" onClick={() => setMobileOpen(false)} />
           <div className="absolute left-0 top-0 h-full w-[260px] bg-sidebar border-r border-border animate-fade-in overflow-y-auto">
             <div className="h-14 flex items-center justify-between px-4 border-b border-border">
-              <div className="font-display font-bold text-sm">SECURE AIM X</div>
+              <div className="font-display font-bold text-sm text-accent">LEGIT X BOTS</div>
               <button onClick={() => setMobileOpen(false)} className="p-1.5 text-text-secondary hover:text-text-primary"><X size={16} /></button>
             </div>
             <nav className="p-2 space-y-3">
@@ -151,10 +145,11 @@ export function DashboardShell({
                 <div key={s.title}>
                   <div className="section-title px-2.5 pb-1">{s.title}</div>
                   {s.items.map((i) => {
+                    const Icon = i.icon as any;
                     const href = i.tab && guildBase ? `${guildBase}?tab=${i.tab}` : (i.href ?? guildBase ?? '/dashboard');
                     return (
                       <Link key={s.title + i.label} href={href} onClick={() => setMobileOpen(false)} className={i.tab === activeTab ? 'nav-item-active' : 'nav-item'}>
-                        <i.icon size={16} /><span>{i.label}</span>
+                        <Icon size={16} /><span>{i.label}</span>
                       </Link>
                     );
                   })}
@@ -166,11 +161,9 @@ export function DashboardShell({
       )}
 
       <div className="flex-1 min-w-0 flex flex-col">
-        {/* top nav */}
         <header className="h-14 sticky top-0 z-40 bg-bg/95 backdrop-blur border-b border-border flex items-center gap-2 px-3 sm:px-4">
           <button className="lg:hidden p-1.5 text-text-secondary hover:text-text-primary" onClick={() => setMobileOpen(true)} aria-label="Open menu"><Menu size={18} /></button>
 
-          {/* guild selector */}
           <div className="relative">
             <button onClick={() => setGuildMenu(!guildMenu)}
               className="flex items-center gap-2 h-8 pl-1 pr-2 rounded-lg border border-border bg-surface hover:border-border-strong transition-colors">
@@ -200,7 +193,6 @@ export function DashboardShell({
             )}
           </div>
 
-          {/* connection status */}
           <div className="hidden md:flex items-center gap-1.5 ml-1">
             <span className="w-1.5 h-1.5 rounded-full bg-success" />
             <span className="text-2xs text-text-muted">Connected</span>
@@ -208,31 +200,32 @@ export function DashboardShell({
 
           <div className="flex-1" />
 
-          {/* search */}
           <div className="relative hidden sm:block">
             <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-text-muted" />
-            <input placeholder="Search…" className="input !h-8 !w-52 !pl-8 text-[13px]" />
+            <input placeholder="Search bots, commands, servers…" className="input !h-8 !w-52 !pl-8 text-[13px]" />
           </div>
 
-          {/* docs */}
           <a href="https://discord.com/developers/docs" target="_blank" rel="noreferrer"
             className="p-2 text-text-secondary hover:text-text-primary hover:bg-elevated rounded-md transition-colors" title="Documentation">
             <ExternalLink size={16} />
           </a>
 
-          {/* notifications */}
+          <Link href="/dashboard/bots"
+            className="p-2 text-text-secondary hover:text-text-primary hover:bg-elevated rounded-md transition-colors" title="Bot Fleet">
+            <Monitor size={16} />
+          </Link>
+
           <Link href="/dashboard/guild/notifications"
             className="p-2 text-text-secondary hover:text-text-primary hover:bg-elevated rounded-md transition-colors" title="Notifications">
             <Bell size={16} />
           </Link>
 
-          {/* profile */}
           <div className="relative">
             <button onClick={() => setProfileMenu(!profileMenu)}
               className="flex items-center gap-2 h-8 pl-1 pr-2 rounded-lg hover:bg-elevated transition-colors">
               {user.avatar
                 ? <img src={`https://cdn.discordapp.com/avatars/${user.avatar}.png`} alt="" className="w-6 h-6 rounded-full" />
-                : <div className="w-6 h-6 rounded-full bg-accent flex items-center justify-center text-[10px] font-bold text-white">{user.username[0]}</div>}
+                : <div className="w-6 h-6 rounded-full bg-accent flex items-center justify-center text-[10px] font-bold text-[#0a0a0f]">{user.username[0]}</div>}
               <span className="text-[13px] font-medium max-w-[100px] truncate hidden sm:block">{user.username}</span>
               <ChevronDown size={13} className="text-text-muted" />
             </button>

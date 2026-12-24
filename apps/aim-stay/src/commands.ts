@@ -26,6 +26,11 @@ export function buildStayCommandData() {
       .addSubcommand((s) => s.setName('enable').setDescription('Enable persistence'))
       .addSubcommand((s) => s.setName('disable').setDescription('Disable persistence (leaves voice)'))
       .addSubcommand((s) => s.setName('reconnect').setDescription('Force a reconnect'))
+      .addSubcommand((s) => s.setName('screenshare').setDescription('Screenshare mode')
+        .addStringOption((o) => o.setName('mode').setDescription('on or off').setRequired(true).addChoices(
+          { name: 'on', value: 'on' },
+          { name: 'off', value: 'off' },
+        )))
       .addSubcommand((s) => s.setName('config').setDescription('Show configuration'))),
   ].map((c) => c.toJSON());
 }
@@ -46,6 +51,11 @@ export function registerStayCommands(client: Client): void {
       .addSubcommand((s) => s.setName('enable').setDescription('Enable persistence'))
       .addSubcommand((s) => s.setName('disable').setDescription('Disable persistence (leaves voice)'))
       .addSubcommand((s) => s.setName('reconnect').setDescription('Force a reconnect'))
+      .addSubcommand((s) => s.setName('screenshare').setDescription('Screenshare mode')
+        .addStringOption((o) => o.setName('mode').setDescription('on or off').setRequired(true).addChoices(
+          { name: 'on', value: 'on' },
+          { name: 'off', value: 'off' },
+        )))
       .addSubcommand((s) => s.setName('config').setDescription('Show configuration'))),
   ];
 
@@ -62,7 +72,7 @@ export function registerStayCommands(client: Client): void {
     if (!i.isChatInputCommand() || i.commandName !== 'stay') return;
     if (!i.guild) return;
     const { VoicePersist } = getModels();
-    const { connectAndStay } = await import('./index.js');
+    const { connectAndStay, startScreenshare, stopScreenshare } = await import('./index.js');
     const sub = i.options.getSubcommand();
     const guildId = i.guild.id;
 
@@ -87,7 +97,7 @@ export function registerStayCommands(client: Client): void {
         }
         await VoicePersist.upsert({ guildId, channelId: ch.id, enabled: enable, configuredBy: i.user.id } as never);
         if (enable) {
-          const res = await connectAndStay(i.client as never, guildId, ch.id);
+          const res = await connectAndStay(i.client as never, guildId, ch.id, enable);
           await i.reply({ embeds: [res.ok
             ? successEmbed('📞 AIM STAY Configured', `Channel: <#${ch.id}>\nStatus: connected. I will stay here and reconnect after disconnects/restarts.`)
             : errorEmbed('Setup Saved, Connection Failed', `${res.error}`)], ephemeral: true });
@@ -99,7 +109,7 @@ export function registerStayCommands(client: Client): void {
       case 'join': {
         const cfg = await VoicePersist.findOne({ where: { guildId } });
         if (!cfg) return void i.reply({ embeds: [errorEmbed('Not Configured', 'Run `/stay setup` first.')], ephemeral: true });
-        const res = await connectAndStay(i.client as never, guildId, cfg.channelId);
+        const res = await connectAndStay(i.client as never, guildId, cfg.channelId, cfg.screenshareEnabled);
         await i.reply({ embeds: [res.ok ? successEmbed('📞 Joined', `<#${cfg.channelId}>`) : errorEmbed('Failed', res.error ?? '')], ephemeral: true });
         break;
       }
@@ -124,6 +134,7 @@ export function registerStayCommands(client: Client): void {
             { name: 'Channel', value: `<#${cfg.channelId}>`, inline: true },
             { name: 'Enabled', value: cfg.enabled ? '✅' : '❌', inline: true },
             { name: 'Connection', value: `${statusEmoji[cfg.lastStatus] ?? '⚪'} ${cfg.lastStatus}`, inline: true },
+            { name: 'Screenshare', value: cfg.screenshareEnabled ? '🎥 ON' : '⏹️ OFF', inline: true },
             ...(cfg.lastError ? [{ name: 'Last Error', value: cfg.lastError.slice(0, 500) }] : []),
           ],
         })], ephemeral: true });
@@ -137,7 +148,7 @@ export function registerStayCommands(client: Client): void {
           return void i.reply({ embeds: [errorEmbed('🔒 Channel Locked', `Missing Connect/Speak for <#${ch.id}>. Grant them first.`)], ephemeral: true });
         }
         await VoicePersist.update({ channelId: ch.id }, { where: { guildId } });
-        const res = await connectAndStay(i.client as never, guildId, ch.id);
+        const res = await connectAndStay(i.client as never, guildId, ch.id, true);
         await i.reply({ embeds: [res.ok ? successEmbed('📞 Channel Changed', `<#${ch.id}>`) : errorEmbed('Failed', res.error ?? '')], ephemeral: true });
         break;
       }
@@ -145,7 +156,7 @@ export function registerStayCommands(client: Client): void {
         await VoicePersist.update({ enabled: true }, { where: { guildId } });
         const cfg = await VoicePersist.findOne({ where: { guildId } });
         if (cfg) {
-          const res = await connectAndStay(i.client as never, guildId, cfg.channelId);
+          const res = await connectAndStay(i.client as never, guildId, cfg.channelId, cfg.screenshareEnabled);
           await i.reply({ embeds: [res.ok ? successEmbed('✅ Enabled', `Connected to <#${cfg.channelId}>`) : errorEmbed('Failed', res.error ?? '')], ephemeral: true });
         }
         break;
@@ -160,8 +171,27 @@ export function registerStayCommands(client: Client): void {
       case 'reconnect': {
         const cfg = await VoicePersist.findOne({ where: { guildId } });
         if (!cfg) return void i.reply({ embeds: [errorEmbed('Not Configured')], ephemeral: true });
-        const res = await connectAndStay(i.client as never, guildId, cfg.channelId);
+        const res = await connectAndStay(i.client as never, guildId, cfg.channelId, cfg.screenshareEnabled);
         await i.reply({ embeds: [res.ok ? successEmbed('🔄 Reconnected') : errorEmbed('Failed', res.error ?? '')], ephemeral: true });
+        break;
+      }
+      case 'screenshare': {
+        const mode = i.options.getString('mode', true);
+        const cfg = await VoicePersist.findOne({ where: { guildId } });
+        if (!cfg) return void i.reply({ embeds: [errorEmbed('Not Configured', 'Run `/stay setup` first.')], ephemeral: true });
+        await VoicePersist.update({ screenshareEnabled: mode === 'on' }, { where: { guildId } });
+        if (mode === 'on') {
+          const conn = (await import('@discordjs/voice')).getVoiceConnection(guildId);
+          if (conn) {
+            await startScreenshare(conn, guildId, cfg.channelId);
+            await VoicePersist.update({ lastStatus: 'screensharing', lastError: null }, { where: { guildId } });
+          }
+          await i.reply({ embeds: [successEmbed('🎥 Screenshare Enabled', `Screen sharing started in <#${cfg.channelId}>`)], ephemeral: true });
+        } else {
+          stopScreenshare(guildId);
+          await VoicePersist.update({ lastStatus: 'connected', lastError: null }, { where: { guildId } });
+          await i.reply({ embeds: [successEmbed('⏹️ Screenshare Disabled', 'Screen sharing stopped. Voice connection remains.')], ephemeral: true });
+        }
         break;
       }
       case 'config': {

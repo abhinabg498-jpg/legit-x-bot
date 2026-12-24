@@ -14,7 +14,8 @@ await bootstrapBot({
     GatewayIntentBits.DirectMessages,
   ],
   partials: [Partials.Message, Partials.Channel],
-  presence: () => ({ name: '🤖 AI CHAT BOT CREATED BY LEGIT AIM', type: ActivityType.Playing, state: '💬 @mention or DM me — EN/हिन्दी/नेपाली', status: 'online' as const }),
+  presence: () => ({ name: '🤖 AI CHAT BOT CREATED BY LEGIT AIM', type: ActivityType.Playing, state: '💬 @mention · Reply · DM · Chat-mode | EN / हिंदी / नेपाली trilingual | Roast-back | Dashboard: legit-x-dashboard.vercel.app', status: 'online' as const }),
+  heartbeat: { botId: 'aim-talks', name: 'AIM TALKS' },
   setup: async ({ client, log }) => {
     await registerTalksHandlers(client);
     await registerTalksCommands(client);

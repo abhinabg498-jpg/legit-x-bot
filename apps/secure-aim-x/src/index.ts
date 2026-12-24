@@ -25,7 +25,8 @@ await bootstrapBot({
     GatewayIntentBits.DirectMessages,
   ],
   partials: [Partials.Message, Partials.Channel, Partials.Reaction, Partials.GuildMember],
-  presence: () => ({ name: '🛡️ THE BEST AI SECURITY IN THE WORLD', type: ActivityType.Watching, state: '🛡️ Protecting your server 24/7', status: 'dnd' as const }),
+  presence: () => ({ name: '🛡️ THE BEST AI SECURITY IN THE WORLD', type: ActivityType.Watching, state: '🛡️ Mass-mention guard · Anti-nuke · Anti-raid · Auto-mod · Admin-mention auto-react · Ticket system · Emoji steal | Dashboard: legit-x-dashboard.vercel.app', status: 'dnd' as const }),
+  heartbeat: { botId: 'secure-aim-x', name: 'SECURE AIM X' },
   setup: async ({ client, log }) => {
     await registerCommands(client);
     await registerSecurityListeners(client);

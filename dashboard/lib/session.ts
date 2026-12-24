@@ -11,6 +11,7 @@ export interface SessionData {
   accessToken?: string;
   csrfToken?: string;
   isLoggedIn?: boolean;
+  isAdmin?: boolean;
 }
 
 export const sessionOptions: SessionOptions = {
@@ -50,6 +51,14 @@ export async function validateCsrf(token: string | null): Promise<boolean> {
 export async function requireAuth(): Promise<IronSession<SessionData> | null> {
   const session = await getSession();
   if (!session.isLoggedIn || !session.discordId) return null;
+  return session;
+}
+
+export async function createSession(data: Partial<SessionData> & { isLoggedIn: true }): Promise<IronSession<SessionData>> {
+  const session = await getSession();
+  Object.assign(session, data);
+  session.isLoggedIn = true;
+  await session.save();
   return session;
 }
 
