@@ -5,7 +5,9 @@ import type { Command } from './index.js';
 
 async function logCase(guildId: string, userId: string, userTag: string | null, moderatorId: string, action: string, reason: string | null, durationMs: number | null = null, expiresAt: Date | null = null): Promise<void> {
   const { ModerationCase } = getModels();
-  await ModerationCase.create({ guildId, userId, userTag, moderatorId, action, reason, durationMs, expiresAt });
+  // case numbers are sequential per guild (the model has no second autoincrement column)
+  const max = (await ModerationCase.max('caseNumber', { where: { guildId } })) as number | null;
+  await ModerationCase.create({ guildId, caseNumber: (max ?? 0) + 1, userId, userTag, moderatorId, action, reason, durationMs, expiresAt });
 }
 
 const modCommands: Command[] = [

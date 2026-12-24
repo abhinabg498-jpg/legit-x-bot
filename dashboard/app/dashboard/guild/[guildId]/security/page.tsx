@@ -2,6 +2,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
+import { apiJson } from '@/lib/client';
 
 interface Cfg { antinukeEnabled: boolean; antiraidEnabled: boolean; antispamEnabled: boolean; notificationConfig: Record<string, unknown>; }
 
@@ -34,15 +35,15 @@ export default function SecurityCenter() {
     fetch(`/api/guild/${guildId}/security`).then((r) => r.json()).then(setCfg);
   }, [guildId]);
 
-  const save = async (patch: Partial<Cfg>) => {
+  const save = async (patch: Partial<Cfg>, prev: Cfg) => {
     setSaving(true);
-    const res = await fetch(`/api/guild/${guildId}/security`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': document.cookie.match(/legitx_csrf=([^;]+)/)?.[1] ?? localStorage.getItem('csrf') ?? '' },
-      body: JSON.stringify(patch),
-    });
+    try {
+      await apiJson(`/api/guild/${guildId}/security`, 'PATCH', patch);
+      setSaved(true); setTimeout(() => setSaved(false), 2000);
+    } catch {
+      setCfg(prev); // roll back toggle on failure
+    }
     setSaving(false);
-    if (res.ok) { setSaved(true); setTimeout(() => setSaved(false), 2000); }
   };
 
   if (!cfg) return <div className="text-text-muted">Loading…</div>;
@@ -54,11 +55,11 @@ export default function SecurityCenter() {
 
       <div className="bg-card border border-border rounded-xl p-5 max-w-2xl">
         <Toggle label="☢️ Anti-Nuke" desc="Blocks mass channel/role/ban/webhook destruction with automated response."
-          value={cfg.antinukeEnabled} onChange={(v) => { setCfg({ ...cfg, antinukeEnabled: v }); save({ antinukeEnabled: v }); }} />
+          value={cfg.antinukeEnabled} onChange={(v) => { const prev = cfg; setCfg({ ...cfg, antinukeEnabled: v }); save({ antinukeEnabled: v }, prev); }} />
         <Toggle label="⚔️ Anti-Raid" desc="Detects mass joins, auto-timeouts suspicious accounts, optional auto-lockdown."
-          value={cfg.antiraidEnabled} onChange={(v) => { setCfg({ ...cfg, antiraidEnabled: v }); save({ antiraidEnabled: v }); }} />
+          value={cfg.antiraidEnabled} onChange={(v) => { const prev = cfg; setCfg({ ...cfg, antiraidEnabled: v }); save({ antiraidEnabled: v }, prev); }} />
         <Toggle label="📢 Anti-Spam" desc="Message-rate and duplicate detection with automatic cleanup."
-          value={cfg.antispamEnabled} onChange={(v) => { setCfg({ ...cfg, antispamEnabled: v }); save({ antispamEnabled: v }); }} />
+          value={cfg.antispamEnabled} onChange={(v) => { const prev = cfg; setCfg({ ...cfg, antispamEnabled: v }); save({ antispamEnabled: v }, prev); }} />
       </div>
 
       <div className="mt-4 text-sm">
@@ -67,15 +68,15 @@ export default function SecurityCenter() {
       </div>
 
       <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-4 max-w-3xl">
-        <a href={`/dashboard/guild/${guildId}/security/antinuke`} className="card-hover bg-card border border-border rounded-xl p-4">
+        <a href={`/dashboard/guild/${guildId}?tab=antinuke`} className="card-hover bg-card border border-border rounded-xl p-4">
           <div className="font-medium text-sm">☢️ Anti-Nuke Config</div>
           <div className="text-xs text-text-muted mt-1">Per-event thresholds and punishments</div>
         </a>
-        <a href={`/dashboard/guild/${guildId}/trust`} className="card-hover bg-card border border-border rounded-xl p-4">
+        <a href={`/dashboard/guild/${guildId}?tab=trust`} className="card-hover bg-card border border-border rounded-xl p-4">
           <div className="font-medium text-sm">🤝 Trusted Users</div>
           <div className="text-xs text-text-muted mt-1">Exempt users, bots and roles</div>
         </a>
-        <a href={`/dashboard/guild/${guildId}/incidents`} className="card-hover bg-card border border-border rounded-xl p-4">
+        <a href={`/dashboard/guild/${guildId}?tab=incidents`} className="card-hover bg-card border border-border rounded-xl p-4">
           <div className="font-medium text-sm">🚨 Incidents</div>
           <div className="text-xs text-text-muted mt-1">Review and resolve incidents</div>
         </a>

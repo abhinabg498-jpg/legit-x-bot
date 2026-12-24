@@ -49,7 +49,11 @@ const ticketCmds: Command[] = [
       .addSubcommand((s) => s.setName('transfer').setDescription('Transfer ownership to another user')
         .addUserOption((o) => o.setName('user').setDescription('New owner').setRequired(true)))
       .addSubcommand((s) => s.setName('transcript').setDescription('Generate an HTML transcript'))
-      .addSubcommand((s) => s.setName('stats').setDescription('Ticket statistics'))),
+      .addSubcommand((s) => s.setName('stats').setDescription('Ticket statistics'))
+      .addSubcommand((s) => s.setName('setup').setDescription('One-step setup: default panel + categories, deployed to a channel')
+        .addChannelOption((o) => o.setName('channel').setDescription('Channel to post the ticket panel in').setRequired(true).addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement))
+        .addChannelOption((o) => o.setName('category').setDescription('Discord category where ticket channels open').addChannelTypes(ChannelType.GuildCategory))
+        .addRoleOption((o) => o.setName('staff_role').setDescription('Staff role that can manage tickets')))),
     execute: async (interaction: ChatInputCommandInteraction) => {
       if (!interaction.guild) return;
       const { TicketPanel, TicketCategory, Ticket, TicketLog, TicketTranscript } = getModels();
@@ -125,6 +129,57 @@ const ticketCmds: Command[] = [
           await interaction.reply({ content: lines.join('\n'), ephemeral: true });
         }
         return;
+      }
+
+      // ---- one-step setup ----
+      if (subName === 'setup') {
+        if (!isStaff) return void interaction.reply({ embeds: [errorEmbed('⛔ Staff Only')], ephemeral: true });
+        await interaction.deferReply({ ephemeral: true });
+        let panel = await TicketPanel.findOne({ where: { guildId: guild.id, name: 'support' } });
+        if (!panel) {
+          panel = await TicketPanel.create({
+            guildId: guild.id, name: 'support',
+            title: 'Support Tickets', description: 'Choose a category below to open a ticket. Staff will be with you shortly.',
+            color: '#E31B2F', useDropdown: true, buttonLabel: 'Open Ticket',
+            staffRoleIds: interaction.options.getRole('staff_role')?.id ? [interaction.options.getRole('staff_role')!.id] : [],
+          });
+        }
+        const catChannelId = interaction.options.getChannel('category')?.id ?? null;
+        const seed = [
+          { label: 'General Support', emoji: '💬', description: 'General questions and help' },
+          { label: 'Billing', emoji: '💳', description: 'Payments, invoices, refunds' },
+          { label: 'Report a Bug', emoji: '🐞', description: 'Something is broken' },
+          { label: 'Other', emoji: '📌', description: 'Anything else' },
+        ];
+        let createdCats = 0;
+        for (let i = 0; i < seed.length; i++) {
+          const s = seed[i]!;
+          const exists = await TicketCategory.findOne({ where: { panelId: panel.id, label: s.label } });
+          if (exists) continue;
+          await TicketCategory.create({
+            panelId: panel.id, guildId: guild.id, label: s.label, description: s.description,
+            emoji: s.emoji, categoryId: catChannelId, staffRoleIds: panel.staffRoleIds ?? [], priority: i, enabled: true,
+          } as never);
+          createdCats++;
+        }
+        const categories = await TicketCategory.findAll({ where: { panelId: panel.id, enabled: true }, order: [['priority', 'ASC']] });
+        const msg = buildPanelMessage(panel as never, categories as never);
+        for (const comp of msg.components) {
+          for (const c of comp.components) {
+            const id = (c as { data: { custom_id: string } }).data.custom_id;
+            (c as unknown as { data: { custom_id: string } }).data.custom_id = id.replace('legitx-ticket-0:', `legitx-ticket-${panel.id}:`);
+          }
+        }
+        const target = guild.channels.cache.get(interaction.options.getChannel('channel', true).id) as TextChannel | undefined;
+        if (!target) return void interaction.editReply({ content: '⚠️ Target channel not found in cache.' });
+        // remove old posted panel message if this panel was already deployed
+        if (panel.messageId && panel.channelId) {
+          const oldCh = guild.channels.cache.get(panel.channelId) as TextChannel | undefined;
+          await oldCh?.messages.delete(panel.messageId).catch(() => null);
+        }
+        const sent = await target.send({ embeds: msg.embeds, components: msg.components });
+        await panel.update({ channelId: target.id, messageId: sent.id });
+        return void interaction.editReply({ embeds: [successEmbed('✅ Ticket System Ready', `Panel deployed in ${target} with **${categories.length}** categories (${createdCats} added).`)] });
       }
 
       // ---- ticket operations (operate on current channel) ----

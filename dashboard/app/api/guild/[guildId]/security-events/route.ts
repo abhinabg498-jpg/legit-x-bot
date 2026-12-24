@@ -31,7 +31,7 @@ export async function GET(req: NextRequest, { params }: { params: { guildId: str
   });
   return NextResponse.json({
     events: events.map((e: any) => ({
-      id: e.id, type: e.event, severity: e.severity, actorId: e.actorId, actorTag: e.actorTag,
+      id: e.id, type: e.type, severity: e.severity, actorId: e.actorId, actorTag: e.actorTag,
       targetType: e.targetType, targetId: e.targetId, details: e.details,
       riskScore: e.riskScore, actionTaken: e.actionTaken, aiAnalysis: e.aiAnalysis, createdAt: e.createdAt,
     })),

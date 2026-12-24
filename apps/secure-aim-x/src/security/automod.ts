@@ -84,7 +84,7 @@ export function registerAutoMod(client: Client): void {
 
       await msg.delete().catch(() => null);
       await SecurityEvent.create({
-        guildId: msg.guild.id, event: `automod_${violation}`, severity: violation === 'phishing' ? 'high' : 'medium',
+        guildId: msg.guild.id, type: `automod_${violation}`, severity: violation === 'phishing' ? 'high' : 'medium',
         actorId: msg.author.id, actorTag: msg.author.tag,
         targetType: 'message', targetId: msg.id,
         details: { detail, channel: msg.channelId }, riskScore: 55, actionTaken: 'message_deleted',
@@ -108,7 +108,7 @@ export function registerAutoMod(client: Client): void {
       if (violation) {
         await newMsg.delete().catch(() => null);
         await SecurityEvent.create({
-          guildId: newMsg.guild.id, event: `automod_${violation}_edit`, severity: 'medium',
+          guildId: newMsg.guild.id, type: `automod_${violation}_edit`, severity: 'medium',
           actorId: newMsg.author.id, actorTag: newMsg.author.tag,
           targetType: 'message', targetId: newMsg.id,
           details: { detail }, riskScore: 55, actionTaken: 'edited_message_deleted',

@@ -64,7 +64,7 @@ export function registerAntiSpam(client: Client): void {
       }
 
       await SecurityEvent.create({
-        guildId: msg.guild.id, event: 'spam_detected', severity: 'medium',
+        guildId: msg.guild.id, type: 'spam_detected', severity: 'medium',
         actorId: msg.author.id, actorTag: msg.author.tag,
         targetType: 'message', targetId: msg.id,
         details: { reason, channel: msg.channelId }, riskScore: 40, actionTaken: cfg.action,

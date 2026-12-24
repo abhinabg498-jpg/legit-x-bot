@@ -2,6 +2,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
+import { apiJson } from '@/lib/client';
 
 interface AiCfg {
   configured: boolean; baseUrl?: string; model?: string; hasApiKey?: boolean; apiKeyPreview?: string | null;
@@ -20,10 +21,9 @@ export default function AiConfigPage() {
 
   const save = async () => {
     setSaving(true);
-    const res = await fetch(`/api/guild/${guildId}/ai`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
+    let ok = true;
+    try {
+      await apiJson(`/api/guild/${guildId}/ai`, 'PATCH', {
         baseUrl: cfg?.baseUrl, model: cfg?.model,
         ...(apiKey ? { apiKey } : {}),
         maxContextMessages: cfg?.maxContextMessages,
@@ -32,12 +32,11 @@ export default function AiConfigPage() {
         temperature: cfg?.temperature,
         systemPrompt: cfg?.systemPrompt,
         enabled: cfg?.enabled,
-      }),
-    });
+      });
+    } catch (e) { ok = false; setMsg((e as Error).message); setTimeout(() => setMsg(null), 4000); }
     setSaving(false);
     setApiKey('');
-    setMsg(res.ok ? '✓ Saved — key stored encrypted' : 'Save failed');
-    setTimeout(() => setMsg(null), 3000);
+    if (ok) { setMsg('✓ Saved — key stored encrypted'); setTimeout(() => setMsg(null), 3000); }
     // refresh
     fetch(`/api/guild/${guildId}/ai`).then(r => r.json()).then(setCfg);
   };

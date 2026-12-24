@@ -57,7 +57,7 @@ export function registerAntiRaid(client: Client): void {
 
       // Log the join event with risk score
       await SecurityEvent.create({
-        guildId: member.guild.id, event: 'member_join',
+        guildId: member.guild.id, type: 'member_join',
         severity: risk >= 80 ? 'high' : risk >= 50 ? 'medium' : 'low',
         actorId: member.id, actorTag: member.user.tag,
         targetType: 'user', targetId: member.id,

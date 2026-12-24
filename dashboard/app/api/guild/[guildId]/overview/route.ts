@@ -6,8 +6,8 @@ import { guardApi, jsonError } from '@/lib/api';
 import { getModels } from '@legitx/shared';
 import { Op } from 'sequelize';
 
-export async function GET(req: Request) {
-  const guildId = new URL(req.url).searchParams.get('guildId');
+export async function GET(req: Request, { params }: { params: { guildId: string } }) {
+  const guildId = params.guildId;
   if (!guildId) return jsonError('guildId required', 400);
   const g = await guardApi(req, guildId);
   if (!g.ok) return g.response;
@@ -47,7 +47,7 @@ export async function GET(req: Request) {
       openTickets, moderationActions: recentMods.length, aiCalls7d: aiCalls,
     },
     recentEvents: recentEvents.map((e: any) => ({
-      id: e.id, type: e.event, severity: e.severity, actor: e.actorId,
+      id: e.id, type: e.type, severity: e.severity, actor: e.actorId,
       risk: e.riskScore, action: e.actionTaken, at: e.createdAt,
     })),
     recentModActions: recentMods.map((m: any) => ({

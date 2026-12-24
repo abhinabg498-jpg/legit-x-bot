@@ -29,7 +29,7 @@ export async function analyzeEvents(client: Client, guildId: string, eventIds?: 
   if (!events.length) return null;
 
   const data = events.map((e: any) => ({
-    type: e.event, severity: e.severity, actor: e.actorId,
+    type: e.type, severity: e.severity, actor: e.actorId,
     riskScore: e.riskScore, action: e.actionTaken,
     time: e.createdAt, details: e.details,
   }));

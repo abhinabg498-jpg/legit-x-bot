@@ -1,14 +1,8 @@
 {
-  "name": "legit-x-dashboard",
-  "version": "1.0.0",
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
-  "root": "",
-  "buildCommand": "cd .. && npm run build:shared && cd dashboard && next build",
-  "installCommand": "npm install",
-  "env": {
-    "NODE_ENV": "production"
-  },
+  "installCommand": "cd .. && npm install",
+  "buildCommand": "cd .. && npm run build:shared && npm run build --workspace dashboard",
   "regions": ["iad1"],
   "headers": [
     {

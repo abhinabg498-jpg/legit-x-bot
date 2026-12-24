@@ -1,6 +1,7 @@
 // language: TypeScript, bot: SECURE AIM X — security & antinuke & antiraid commands
 import { SlashCommandBuilder, ChatInputCommandInteraction, PermissionFlagsBits, EmbedBuilder } from 'discord.js';
 import { getModels, brandEmbed, successEmbed, errorEmbed, warnEmbed, BRAND } from '@legitx/shared';
+import { Op } from 'sequelize';
 import type { Command } from './index.js';
 import { DEFAULT_THRESHOLDS, isActorProtected, enforce, type Punishment } from '../security/antinuke.js';
 import { lockdown, unlockdown, isLockdownActive } from '../security/lockdown.js';
@@ -25,7 +26,11 @@ const securityCommands: Command[] = [
       .addSubcommand((s) => s.setName('trusted').setDescription('Add a trusted user').addUserOption((o) => o.setName('user').setDescription('User').setRequired(true)))
       .addSubcommand((s) => s.setName('untrusted').setDescription('Remove a trusted user').addUserOption((o) => o.setName('user').setDescription('User').setRequired(true)))
       .addSubcommand((s) => s.setName('incidents').setDescription('List recent security incidents'))
-      .addSubcommand((s) => s.setName('history').setDescription('Recent security events for a user').addUserOption((o) => o.setName('user').setDescription('User').setRequired(true))),
+      .addSubcommand((s) => s.setName('history').setDescription('Recent security events for a user').addUserOption((o) => o.setName('user').setDescription('User').setRequired(true)))
+      .addSubcommand((s) => s.setName('config').setDescription('Show full security configuration (toggles + JSON configs)'))
+      .addSubcommand((s) => s.setName('restore').setDescription('Restore lockdown state or reset security config to defaults')
+        .addStringOption((o) => o.setName('what').setDescription('What to restore').setRequired(false)
+          .addChoices({ name: 'lift lockdown from snapshot', value: 'lockdown' }, { name: 'reset config to defaults', value: 'defaults' }))),
     execute: async (interaction: ChatInputCommandInteraction) => {
       if (!interaction.guild) return;
       const { GuildConfig, TrustedUser, WhitelistedRole, SecurityIncident, SecurityEvent } = getModels();
@@ -34,7 +39,7 @@ const securityCommands: Command[] = [
 
       // permission gate: admins only for setup/lockdown/config; moderators can view
       const isAdmin = interaction.memberPermissions?.has(PermissionFlagsBits.Administrator) ?? false;
-      if (['setup', 'lockdown', 'unlock', 'whitelist', 'unwhitelist', 'trusted', 'untrusted'].includes(sub) && !isAdmin) {
+      if (['setup', 'lockdown', 'unlock', 'whitelist', 'unwhitelist', 'trusted', 'untrusted', 'config', 'restore'].includes(sub) && !isAdmin) {
         return void interaction.reply({ embeds: [errorEmbed('⛔ Permission Denied', 'Administrator permission required.')], ephemeral: true });
       }
 
@@ -87,8 +92,8 @@ const securityCommands: Command[] = [
           await interaction.deferReply();
           const { Guild } = getModels();
           const since = new Date(Date.now() - 24 * 3600_000);
-          const events24h = await SecurityEvent.count({ where: { guildId: guild.id, createdAt: { $gte: since } as never } });
-          const highEvents = await SecurityEvent.count({ where: { guildId: guild.id, severity: { $in: ['high', 'critical'] } as never, createdAt: { $gte: since } as never } });
+          const events24h = await SecurityEvent.count({ where: { guildId: guild.id, createdAt: { [Op.gte]: since } as never } });
+          const highEvents = await SecurityEvent.count({ where: { guildId: guild.id, severity: { [Op.in]: ['high', 'critical'] } as never, createdAt: { [Op.gte]: since } as never } });
           const openIncidents = await SecurityIncident.count({ where: { guildId: guild.id, status: 'open' } });
           // simple heuristics
           const issues: string[] = [];
@@ -160,10 +165,47 @@ const securityCommands: Command[] = [
           if (!events.length) return void interaction.reply({ embeds: [successEmbed('✅ Clean Record', `${user.tag} has no security events.`)], ephemeral: true });
           const em = brandEmbed({
             title: `📋 Security History — ${user.tag}`,
-            description: events.map((e) => `\`${e.event}\` ${e.severity} — <t:${Math.floor(e.createdAt.getTime() / 1000)}:R> ${e.actionTaken ? `→ ${e.actionTaken}` : ''}`).join('\n'),
+            description: events.map((e) => `\`${e.type}\` ${e.severity} — <t:${Math.floor(e.createdAt.getTime() / 1000)}:R> ${e.actionTaken ? `→ ${e.actionTaken}` : ''}`).join('\n'),
             color: BRAND.warning,
           });
           await interaction.reply({ embeds: [em], ephemeral: true });
+          break;
+        }
+        case 'config': {
+          const cfg = await GuildConfig.findOne({ where: { guildId: guild.id } });
+          const fmt = (v: unknown) => '```json\n' + JSON.stringify(v ?? {}, null, 2).slice(0, 900) + '\n```';
+          await interaction.reply({ embeds: [brandEmbed({
+            title: '⚙️ Security Configuration',
+            fields: [
+              { name: 'Anti-Nuke', value: cfg?.antinukeEnabled ? '✅ Enabled' : '❌ Disabled', inline: true },
+              { name: 'Anti-Raid', value: cfg?.antiraidEnabled ? '✅ Enabled' : '❌ Disabled', inline: true },
+              { name: 'Anti-Spam', value: cfg?.antispamEnabled ? '✅ Enabled' : '❌ Disabled', inline: true },
+              { name: 'Anti-Raid Config', value: fmt(cfg?.antiraidConfig), inline: false },
+              { name: 'Anti-Spam / AutoMod Config', value: fmt(cfg?.antispamConfig), inline: false },
+              { name: 'Notifications', value: fmt(cfg?.notificationConfig), inline: false },
+            ],
+          })], ephemeral: true });
+          break;
+        }
+        case 'restore': {
+          const what = interaction.options.getString('what') ?? 'lockdown';
+          if (what === 'defaults') {
+            const { AntinukeRule } = getModels();
+            for (const [event, def] of Object.entries(DEFAULT_THRESHOLDS)) {
+              await AntinukeRule.upsert({
+                guildId: guild.id, event, threshold: def.threshold, windowSec: def.windowSec,
+                punishment: def.punishment, enabled: true,
+              } as never);
+            }
+            await GuildConfig.upsert({
+              guildId: guild.id, antinukeEnabled: true, antiraidEnabled: true, antispamEnabled: true,
+              antiraidConfig: {}, antispamConfig: {}, notificationConfig: {}, loggingConfig: {}, moderationConfig: {},
+            } as never);
+            await interaction.reply({ embeds: [successEmbed('♻️ Security Config Restored', 'Anti-nuke rules and module configs reset to defaults.')], ephemeral: true });
+          } else {
+            const res = await unlockdown(guild, interaction.user.id);
+            await interaction.reply({ embeds: [res.ok ? successEmbed('♻️ Lockdown Restored', res.detail) : warnEmbed('Nothing to Restore', res.detail)], ephemeral: true });
+          }
           break;
         }
       }
@@ -186,6 +228,12 @@ const securityCommands: Command[] = [
         .addIntegerOption((o) => o.setName('window').setDescription('Time window (seconds)').setRequired(false).setMinValue(1).setMaxValue(600))
         .addStringOption((o) => o.setName('punishment').setDescription('Action against violator').setRequired(false)
           .addChoices({ name: 'none', value: 'none' }, { name: 'strip roles', value: 'strip_roles' }, { name: 'timeout', value: 'timeout' }, { name: 'kick', value: 'kick' }, { name: 'ban', value: 'ban' })))
+      .addSubcommand((s) => s.setName('logs').setDescription('Recent anti-nuke security events')
+        .addIntegerOption((o) => o.setName('limit').setDescription('How many events to show (1-25)').setMinValue(1).setMaxValue(25)))
+      .addSubcommand((s) => s.setName('protection').setDescription('View or toggle protection for a monitored event')
+        .addStringOption((o) => o.setName('event').setDescription('Event type').setRequired(false)
+          .addChoices(...Object.keys(DEFAULT_THRESHOLDS).map((k) => ({ name: k.replaceAll('_', ' '), value: k }))))
+        .addBooleanOption((o) => o.setName('enabled').setDescription('Enable or disable protection for this event')))
       .addSubcommand((s) => s.setName('test').setDescription('Verify anti-nuke is armed'))),
     execute: async (interaction: ChatInputCommandInteraction) => {
       if (!interaction.guild) return;
@@ -220,6 +268,54 @@ const securityCommands: Command[] = [
           const punishment = interaction.options.getString('punishment') ?? DEFAULT_THRESHOLDS[event]?.punishment ?? 'strip_roles';
           await AntinukeRule.upsert({ guildId: guild.id, event, threshold: count, windowSec, punishment } as never);
           await interaction.reply({ embeds: [successEmbed('✅ Threshold Updated', `\`${event}\`: **${count}x** in **${windowSec}s** → **${punishment.replace('_', ' ')}**`)], ephemeral: true });
+          break;
+        }
+        case 'logs': {
+          const { SecurityEvent } = getModels();
+          const limit = interaction.options.getInteger('limit') ?? 15;
+          const events = await SecurityEvent.findAll({ where: { guildId: guild.id }, order: [['createdAt', 'DESC']], limit });
+          if (!events.length) return void interaction.reply({ embeds: [successEmbed('✅ No Security Events', 'Nothing has been recorded yet.')], ephemeral: true });
+          await interaction.reply({ embeds: [brandEmbed({
+            title: `📜 Anti-Nuke Logs (latest ${events.length})`,
+            description: events.map((e: any) =>
+              `**[${String(e.severity).toUpperCase()}]** \`${e.type}\` — ${e.actorId ? `<@${e.actorId}>` : 'unknown actor'} <t:${Math.floor(e.createdAt.getTime() / 1000)}:R>${e.actionTaken ? `\n↳ ${e.actionTaken}` : ''}`,
+            ).join('\n').slice(0, 3900),
+            color: BRAND.warning,
+          })], ephemeral: true });
+          break;
+        }
+        case 'protection': {
+          const event = interaction.options.getString('event') as keyof typeof DEFAULT_THRESHOLDS | null;
+          const enabledOpt = interaction.options.getBoolean('enabled');
+          if (!event) {
+            const rules = await AntinukeRule.findAll({ where: { guildId: guild.id } });
+            const byEvent = new Map(rules.map((r: any) => [r.event as string, r]));
+            const lines = Object.entries(DEFAULT_THRESHOLDS).map(([k, def]) => {
+              const r: any = byEvent.get(k);
+              const on = r ? r.enabled : true;
+              return `${on ? '🟢' : '⚪'} \`${k}\` — ${r?.threshold ?? def.threshold}x/${r?.windowSec ?? def.windowSec}s → ${r?.punishment ?? def.punishment}`;
+            });
+            await interaction.reply({ embeds: [brandEmbed({ title: '🛡️ Protection Matrix', description: lines.join('\n') })], ephemeral: true });
+            break;
+          }
+          const def = DEFAULT_THRESHOLDS[event];
+          if (enabledOpt === null || enabledOpt === undefined) {
+            const r = await AntinukeRule.findOne({ where: { guildId: guild.id, event } });
+            await interaction.reply({ embeds: [brandEmbed({
+              title: `🛡️ Protection — ${event}`,
+              fields: [
+                { name: 'Enabled', value: (r ? r.enabled : true) ? '🟢 On' : '⚪ Off', inline: true },
+                { name: 'Threshold', value: `${r?.threshold ?? def.threshold}x`, inline: true },
+                { name: 'Window', value: `${r?.windowSec ?? def.windowSec}s`, inline: true },
+                { name: 'Punishment', value: String(r?.punishment ?? def.punishment), inline: true },
+              ],
+            })], ephemeral: true });
+            break;
+          }
+          await AntinukeRule.upsert({
+            guildId: guild.id, event, enabled: enabledOpt, threshold: def.threshold, windowSec: def.windowSec, punishment: def.punishment,
+          } as never);
+          await interaction.reply({ embeds: [successEmbed(enabledOpt ? '🟢 Protection Enabled' : '⚪ Protection Disabled', `\`${event}\` is now ${enabledOpt ? 'monitored' : 'exempt from anti-nuke'}.`)], ephemeral: true });
           break;
         }
         case 'test': {

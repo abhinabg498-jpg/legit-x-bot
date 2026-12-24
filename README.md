@@ -148,7 +148,7 @@ Every setting writes to the database. The bots read config from the same DB — 
 
 ## Emoji Automation (Default Owner)
 
-When user `1334166827508695082` is mentioned, SECURE AIM X reacts with three configured custom emojis. Per-guild, per-user configurable. Manage via `/emoji automation` commands (coming) or the dashboard. The bot seeds a default set on first join using emojis it can actually access.
+When user `1334166827508695082` is mentioned, SECURE AIM X reacts with three configured custom emojis. Per-guild, per-user configurable. Manage via `/emoji automation` / `/emoji automation_remove` or the guild dashboard's Emoji tab (assign the three emojis, toggle, cooldown). The bot seeds a default set on first join using emojis it can actually access.
 
 ## Testing
 

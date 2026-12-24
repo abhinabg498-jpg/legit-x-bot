@@ -18,7 +18,7 @@ export async function recordSecurityEvent(
   try {
     const { SecurityEvent } = getModels();
     await SecurityEvent.create({
-      guildId: guild.id, event, severity, actorId, actorTag,
+      guildId: guild.id, type: event, severity, actorId, actorTag,
       targetType, targetId, details, riskScore, actionTaken,
     });
   } catch (e) {

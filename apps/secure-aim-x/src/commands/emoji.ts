@@ -64,13 +64,23 @@ const emojiCmds: Command[] = [
       .addSubcommand((s) => s.setName('info').setDescription('Emoji details')
         .addStringOption((o) => o.setName('emoji').setDescription('Emoji').setRequired(true)))
       .addSubcommand((s) => s.setName('export').setDescription('Export all emojis as a JSON list'))
-      .addSubcommand((s) => s.setName('import').setDescription('Import emojis from an exported JSON list (attach file)'))),
+      .addSubcommand((s) => s.setName('import').setDescription('Import emojis from an exported JSON list (attach file)')
+        .addAttachmentOption((o) => o.setName('file').setDescription('Exported JSON file from /emoji export').setRequired(true)))
+      .addSubcommand((s) => s.setName('automation').setDescription('Configure emoji-bot auto-react for a mentioned user')
+        .addUserOption((o) => o.setName('user').setDescription('User whose mentions trigger the 3 emojis').setRequired(true))
+        .addStringOption((o) => o.setName('emoji1').setDescription('First emoji (custom <:name:id>, unicode, or name:id)'))
+        .addStringOption((o) => o.setName('emoji2').setDescription('Second emoji'))
+        .addStringOption((o) => o.setName('emoji3').setDescription('Third emoji'))
+        .addBooleanOption((o) => o.setName('enabled').setDescription('Enable or pause this rule'))
+        .addIntegerOption((o) => o.setName('cooldown').setDescription('Cooldown in seconds per mentioner').setMinValue(0).setMaxValue(300)))
+      .addSubcommand((s) => s.setName('automation_remove').setDescription('Remove an emoji-bot rule')
+        .addUserOption((o) => o.setName('user').setDescription('User to remove').setRequired(true)))),
     execute: async (interaction: ChatInputCommandInteraction) => {
       if (!interaction.guild) return;
       const guild = interaction.guild;
       const sub = interaction.options.getSubcommand();
       const botPerms = guild.members.me?.permissions;
-      if (!botPerms?.has(PermissionFlagsBits.ManageGuildExpressions)) {
+      if (!sub.startsWith('automation') && !botPerms?.has(PermissionFlagsBits.ManageGuildExpressions)) {
         return void interaction.reply({ embeds: [errorEmbed('Missing Permission', 'I need **Manage Expressions** to manage emojis.')], ephemeral: true });
       }
 
@@ -292,6 +302,50 @@ const emojiCmds: Command[] = [
             await new Promise((r) => setTimeout(r, 1500));
           }
           await interaction.editReply({ content: `📊 **Imported ${results.filter((r) => r.startsWith('✅')).length}/${list.length}**\n${results.join('\n')}`.slice(0, 1900) });
+          break;
+        }
+        case 'automation': {
+          const { EmojiAutomation } = getModels();
+          const user = interaction.options.getUser('user', true);
+          const existing = await EmojiAutomation.findOne({ where: { guildId: guild.id, userId: user.id } });
+          const pick = (opt: string) => interaction.options.getString(opt)?.trim() || null;
+
+          // auto-assign three real emojis from this guild when none exist yet
+          let fallback: string[] = [];
+          if (!existing) {
+            for (const e of guild.emojis.cache.values()) {
+              if (e.available && fallback.length < 3) fallback.push(e.toString());
+            }
+          }
+          const emoji1 = pick('emoji1') ?? existing?.emoji1 ?? fallback[0] ?? null;
+          const emoji2 = pick('emoji2') ?? existing?.emoji2 ?? fallback[1] ?? null;
+          const emoji3 = pick('emoji3') ?? existing?.emoji3 ?? fallback[2] ?? null;
+          const enabled = interaction.options.getBoolean('enabled') ?? existing?.enabled ?? true;
+          const cooldownSec = interaction.options.getInteger('cooldown') ?? existing?.cooldownSec ?? 5;
+
+          await EmojiAutomation.upsert({
+            guildId: guild.id, userId: user.id, emoji1, emoji2, emoji3, enabled, cooldownSec,
+          } as never);
+          const rule = await EmojiAutomation.findOne({ where: { guildId: guild.id, userId: user.id } });
+          await interaction.reply({ embeds: [brandEmbed({
+            title: '⚡ Emoji Automation Configured',
+            fields: [
+              { name: 'User', value: `${user} (\`${user.id}\`)`, inline: false },
+              { name: 'Emoji 1', value: rule?.emoji1 ?? '—', inline: true },
+              { name: 'Emoji 2', value: rule?.emoji2 ?? '—', inline: true },
+              { name: 'Emoji 3', value: rule?.emoji3 ?? '—', inline: true },
+              { name: 'Enabled', value: enabled ? '✅ Yes' : '⏸️ Paused', inline: true },
+              { name: 'Cooldown', value: `${cooldownSec}s`, inline: true },
+            ],
+            footer: { text: 'When this user is mentioned, I react with the three emojis.' },
+          })], ephemeral: true });
+          break;
+        }
+        case 'automation_remove': {
+          const { EmojiAutomation } = getModels();
+          const user = interaction.options.getUser('user', true);
+          const removed = await EmojiAutomation.destroy({ where: { guildId: guild.id, userId: user.id } });
+          await interaction.reply({ embeds: [removed ? successEmbed('🗑️ Automation Removed', `${user} no longer triggers emoji reactions.`) : errorEmbed('Not Found', `${user} has no automation rule.`)], ephemeral: true });
           break;
         }
       }

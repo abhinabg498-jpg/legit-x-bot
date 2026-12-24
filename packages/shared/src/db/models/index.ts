@@ -116,7 +116,7 @@ export function registerAll(seq: Sequelize) {
 
   def('ModerationCase', {
     guildId: gid(),
-    caseNumber: { type: DataTypes.INTEGER, autoIncrement: true, unique: true },
+    caseNumber: { type: DataTypes.INTEGER, allowNull: true },
     userId: uid(), userTag: DataTypes.STRING(120), moderatorId: uid(),
     action: { type: DataTypes.STRING(24), allowNull: false },
     reason: DataTypes.TEXT, durationMs: DataTypes.BIGINT,

@@ -10,6 +10,16 @@ export default function GuildSectionRedirect({ section }: { section: string }) {
   return null;
 }
 
+// section picker slugs → guild workspace tab ids
+const SECTION_TAB: Record<string, string> = {
+  security: 'security', trust: 'trust', incidents: 'incidents', logs: 'events',
+  ai: 'ai', emoji: 'emoji', tickets: 'tickets',
+};
+function guildHref(guildId: string, section: string): string {
+  const tab = SECTION_TAB[section];
+  return tab ? `/dashboard/guild/${guildId}?tab=${tab}` : `/dashboard/guild/${guildId}`;
+}
+
 /** Shared: fetch manageable guilds; if exactly one, jump straight to it. */
 export function useGuildJump(section: string) {
   const router = useRouter();
@@ -18,9 +28,9 @@ export function useGuildJump(section: string) {
     fetch('/api/guilds').then((r) => r.json()).then((d) => {
       const g: { id: string; name: string; icon: string | null }[] = d.guilds ?? [];
       setGuilds(g);
-      if (g.length === 1) router.replace(`/dashboard/guild/${g[0].id}`);
+      if (g.length === 1) router.replace(guildHref(g[0].id, section));
     });
-  }, [router]);
+  }, [router, section]);
   return { guilds, section };
 }
 
@@ -32,7 +42,7 @@ export function GuildPicker({ guilds, section }: { guilds: { id: string; name: s
       <p className="text-text-muted text-sm mb-6">Choose a server to manage.</p>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {guilds.map((g) => (
-          <a key={g.id} href={`/dashboard/guild/${g.id}`} className="card-hover bg-card border border-border rounded-xl p-4 flex items-center gap-3">
+          <a key={g.id} href={guildHref(g.id, section)} className="card-hover bg-card border border-border rounded-xl p-4 flex items-center gap-3">
             {g.icon ? <img src={g.icon} className="w-10 h-10 rounded-lg" alt="" /> : <div className="w-10 h-10 rounded-lg bg-accent/20 flex items-center justify-center text-accent font-bold">{g.name[0]}</div>}
             <div className="font-medium">{g.name}</div>
           </a>
