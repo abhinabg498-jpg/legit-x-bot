@@ -11,54 +11,55 @@ import {
 } from 'lucide-react';
 import { apiJson } from '@/lib/client';
 
-type NavItem = { href: string; label: string; icon: typeof LayoutDashboard };
+type NavItem = { tab?: string; href?: string; label: string; icon: typeof LayoutDashboard };
 type NavSection = { title: string; items: NavItem[] };
 
+// tab = deep-link into the guild workspace's tab engine; href = standalone page
 const NAV: NavSection[] = [
   {
     title: 'Overview',
     items: [
-      { href: '/dashboard/guild/overview', label: 'Overview', icon: LayoutDashboard },
-      { href: '/dashboard/guild/security', label: 'Security Center', icon: ShieldCheck },
-      { href: '/dashboard/guild/activity', label: 'Live Activity', icon: Activity },
-      { href: '/dashboard/guild/intelligence', label: 'Threat Intelligence', icon: Brain },
+      { tab: 'overview', label: 'Overview', icon: LayoutDashboard },
+      { tab: 'security', label: 'Security Center', icon: ShieldCheck },
+      { tab: 'events', label: 'Live Activity', icon: Activity },
+      { tab: 'incidents', label: 'Threat Intelligence', icon: Brain },
     ],
   },
   {
     title: 'Protection',
     items: [
-      { href: '/dashboard/guild/antinuke', label: 'Anti-Nuke', icon: Bomb },
-      { href: '/dashboard/guild/antiraid', label: 'Anti-Raid', icon: Users },
-      { href: '/dashboard/guild/antispam', label: 'Anti-Spam', icon: ShieldCheck },
-      { href: '/dashboard/guild/trust', label: 'Trusted Users', icon: KeyRound },
-      { href: '/dashboard/guild/trust-bots', label: 'Trusted Bots', icon: Bot },
+      { tab: 'antinuke', label: 'Anti-Nuke', icon: Bomb },
+      { tab: 'antiraid', label: 'Anti-Raid', icon: Users },
+      { tab: 'antispam', label: 'Anti-Spam', icon: ShieldCheck },
+      { tab: 'trust', label: 'Trusted Users', icon: KeyRound },
+      { tab: 'trust', label: 'Trusted Bots', icon: Bot },
     ],
   },
   {
     title: 'Management',
     items: [
-      { href: '/dashboard/guild/emoji', label: 'Emoji Manager', icon: Smile },
-      { href: '/dashboard/guild/emoji-automation', label: 'Emoji Automation', icon: Wand2 },
-      { href: '/dashboard/guild/tickets', label: 'Ticket System', icon: Ticket },
-      { href: '/dashboard/guild/logs', label: 'Logging', icon: ScrollText },
+      { tab: 'emoji', label: 'Emoji Manager', icon: Smile },
+      { tab: 'emoji', label: 'Emoji Automation', icon: Wand2 },
+      { tab: 'tickets', label: 'Ticket System', icon: Ticket },
+      { tab: 'events', label: 'Logging', icon: ScrollText },
     ],
   },
   {
     title: 'Intelligence',
     items: [
-      { href: '/dashboard/guild/ai', label: 'AI Security', icon: Sparkles },
-      { href: '/dashboard/guild/reports', label: 'Security Reports', icon: FileBarChart },
-      { href: '/dashboard/guild/incidents', label: 'Incident History', icon: History },
+      { tab: 'ai', label: 'AI Security', icon: Sparkles },
+      { tab: 'incidents', label: 'Security Reports', icon: FileBarChart },
+      { tab: 'incidents', label: 'Incident History', icon: History },
     ],
   },
   {
     title: 'Configuration',
     items: [
-      { href: '/dashboard/guild/integrations', label: 'Integrations', icon: Plug },
-      { href: '/dashboard/guild/notifications', label: 'Notifications', icon: Bell },
-      { href: '/dashboard/guild/permissions', label: 'Permissions', icon: KeyRound },
-      { href: '/dashboard/guild/settings', label: 'Settings', icon: Settings },
-      { href: '/dashboard/guild/api', label: 'API Config', icon: Terminal },
+      { tab: 'ai', label: 'Integrations', icon: Plug },
+      { tab: 'security', label: 'Notifications', icon: Bell },
+      { tab: 'trust', label: 'Permissions', icon: KeyRound },
+      { tab: 'overview', label: 'General Settings', icon: Settings },
+      { tab: 'ai', label: 'API Configuration', icon: Terminal },
     ],
   },
 ];
@@ -79,6 +80,9 @@ export function DashboardShell({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [guildMenu, setGuildMenu] = useState(false);
   const [profileMenu, setProfileMenu] = useState(false);
+
+  const guildBase = activeGuild ? `/dashboard/guild/${activeGuild.id}` : null;
+  const activeTab = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('tab') ?? 'overview' : 'overview';
 
   const logout = async () => { await apiJson('/api/auth/logout', 'POST', {}); router.push('/'); };
 
@@ -104,10 +108,11 @@ export function DashboardShell({
             {!collapsed && <div className="section-title px-2.5 pb-1.5">{section.title}</div>}
             <div className="space-y-0.5">
               {section.items.map((item) => {
-                const active = pathname === item.href || pathname.startsWith(item.href + '/');
+                const href = item.tab && guildBase ? `${guildBase}?tab=${item.tab}` : (item.href ?? guildBase ?? '/dashboard');
+                const active = !!item.tab && item.tab === activeTab && pathname.startsWith('/dashboard/guild');
                 const Icon = item.icon;
                 return (
-                  <Link key={item.href} href={item.href} title={collapsed ? item.label : undefined}
+                  <Link key={section.title + item.label} href={href} title={collapsed ? item.label : undefined}
                     className={active ? 'nav-item-active' : 'nav-item'}>
                     <Icon size={16} strokeWidth={active ? 2.2 : 1.8} className={active ? 'text-accent' : ''} />
                     {!collapsed && <span className="truncate">{item.label}</span>}
@@ -145,11 +150,14 @@ export function DashboardShell({
               {NAV.map((s) => (
                 <div key={s.title}>
                   <div className="section-title px-2.5 pb-1">{s.title}</div>
-                  {s.items.map((i) => (
-                    <Link key={i.href} href={i.href} onClick={() => setMobileOpen(false)} className={pathname === i.href ? 'nav-item-active' : 'nav-item'}>
-                      <i.icon size={16} /><span>{i.label}</span>
-                    </Link>
-                  ))}
+                  {s.items.map((i) => {
+                    const href = i.tab && guildBase ? `${guildBase}?tab=${i.tab}` : (i.href ?? guildBase ?? '/dashboard');
+                    return (
+                      <Link key={s.title + i.label} href={href} onClick={() => setMobileOpen(false)} className={i.tab === activeTab ? 'nav-item-active' : 'nav-item'}>
+                        <i.icon size={16} /><span>{i.label}</span>
+                      </Link>
+                    );
+                  })}
                 </div>
               ))}
             </nav>

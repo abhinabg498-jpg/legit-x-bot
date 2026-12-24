@@ -79,6 +79,22 @@ export function registerAutoMod(client: Client): void {
       const cfg = { ...DEFAULTS, ...(amcfg as object) } as AutoModConfig;
       if (msg.member.permissions.has('ManageMessages')) return; // staff exempt
 
+      // --- mass mention guard: @everyone/@here from normal users = instant delete + report ---
+      if (msg.mentions.everyone) {
+        await msg.delete().catch(() => null);
+        await SecurityEvent.create({
+          guildId: msg.guild.id, type: 'automod_mass_mention', severity: 'high',
+          actorId: msg.author.id, actorTag: msg.author.tag,
+          targetType: 'message', targetId: msg.id,
+          details: { detail: 'mass mention (@everyone/@here) by non-staff', channel: msg.channelId },
+          riskScore: 65, actionTaken: 'message_deleted',
+        }).catch(() => null);
+        await reportToModChannel(msg.guild, `🚨 **Mass mention removed** — ${msg.author.tag} (\`${msg.author.id}\`) used @everyone/@here in <#${msg.channelId}>:\n> ${msg.content.slice(0, 300)}`);
+        await (msg.channel as import('discord.js').TextChannel).send(`🛡️ ${msg.author}, mass mentions are not allowed here.`)
+          .then((m) => setTimeout(() => m.delete().catch(() => null), 5000)).catch(() => null);
+        return;
+      }
+
       const { violation, detail } = await inspectMessage(msg.content, cfg);
       if (!violation) return;
 
@@ -104,6 +120,21 @@ export function registerAutoMod(client: Client): void {
       const amcfg = ((cfgRow?.antispamConfig ?? {}) as Record<string, unknown>).automod ?? {};
       const cfg = { ...DEFAULTS, ...(amcfg as object) } as AutoModConfig;
       if (newMsg.member.permissions.has('ManageMessages')) return;
+
+      // mass mention guard on edits too
+      if (newMsg.mentions.everyone) {
+        await newMsg.delete().catch(() => null);
+        await SecurityEvent.create({
+          guildId: newMsg.guild.id, type: 'automod_mass_mention_edit', severity: 'high',
+          actorId: newMsg.author.id, actorTag: newMsg.author.tag,
+          targetType: 'message', targetId: newMsg.id,
+          details: { detail: 'mass mention edited in', channel: newMsg.channelId },
+          riskScore: 65, actionTaken: 'edited_message_deleted',
+        }).catch(() => null);
+        await reportToModChannel(newMsg.guild, `🚨 **Mass mention removed (edit)** — ${newMsg.author.tag} (\`${newMsg.author.id}\`) edited @everyone/@here into a message in <#${newMsg.channelId}>.`);
+        return;
+      }
+
       const { violation, detail } = await inspectMessage(newMsg.content, cfg);
       if (violation) {
         await newMsg.delete().catch(() => null);
@@ -116,4 +147,20 @@ export function registerAutoMod(client: Client): void {
       }
     } catch { /* non-fatal */ }
   });
+}
+
+/** Report a security action to the guild's configured mod/alert channel (best effort). */
+async function reportToModChannel(
+  guild: import('discord.js').Guild,
+  text: string,
+): Promise<void> {
+  try {
+    const { GuildConfig } = getModels();
+    const cfg = await GuildConfig.findOne({ where: { guildId: guild.id } });
+    const notif = (cfg?.notificationConfig ?? {}) as { alertChannelId?: string | null };
+    const channelId = notif.alertChannelId ?? (cfg as { alertChannelId?: string | null } | null)?.alertChannelId ?? null;
+    if (!channelId) return; // no mod channel configured — event still logged to DB
+    const ch = await guild.channels.fetch(channelId).catch(() => null);
+    if (ch && ch.isTextBased() && 'send' in ch) await ch.send(text).catch(() => null);
+  } catch { /* never let reporting crash automod */ }
 }
