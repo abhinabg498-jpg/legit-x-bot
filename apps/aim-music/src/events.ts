@@ -1,5 +1,5 @@
 // language: TypeScript, bot: AIM MUSIC — DisTube player events + button controls + 24/7 voice persistence
-import { Client, ActionRowBuilder, ButtonBuilder, ButtonStyle, TextChannel, Interaction, Events as DiscordEvents } from 'discord.js';
+import { Client, ActionRowBuilder, ButtonBuilder, ButtonStyle, TextChannel, Interaction } from 'discord.js';
 import { DisTube, Events as DisTubeEvents, Queue } from 'distube';
 import { getModels, brandEmbed, successEmbed, errorEmbed, createLogger } from '@legitx/shared';
 import { fmtDuration } from './queue.js';
@@ -36,26 +36,15 @@ export function registerMusicEvents(client: Client, dt: DisTube): void {
     }
   });
 
-  // ---- finish / empty - NEVER leave voice channel (stay 24/7) ----
+  // ---- finish / empty - leave voice after 60s idle (normal behavior) ----
   dt.on(DisTubeEvents.FINISH, async (queue: Queue) => {
-    // Do NOT leave voice — always stay connected in VC
-  });
-
-  // ---- voice persistence: auto-rejoin if kicked/disconnected ----
-  client.on(DiscordEvents.VoiceStateUpdate, async (oldState, newState) => {
-    if (newState.member?.id !== client.user?.id) return;
-    // if we were disconnected from a VC, try to rejoin after 5s
-    if (oldState.channelId && !newState.channelId) {
-      const guild = newState.guild;
-      setTimeout(async () => {
-        try {
-          const ch = guild.channels.cache.get(oldState.channelId);
-          if (ch && ch.isVoiceBased()) {
-            await dt.voices.join(ch as any);
-          }
-        } catch { /* rejoin will retry on next state change */ }
-      }, 5_000);
-    }
+    const guildId = queue.textChannel?.guildId ?? '';
+    setTimeout(() => {
+      const q = dt.getQueue(guildId);
+      if (!q || q.songs.length === 0) {
+        try { dt.voices.leave(guildId); } catch { /* already gone */ }
+      }
+    }, 60_000);
   });
 
   dt.on(DisTubeEvents.ERROR, (channel, err) => {
