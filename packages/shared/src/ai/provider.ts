@@ -114,7 +114,8 @@ function hostOf(url: string): string {
 /** Load per-guild (or global) AI config from DB and decrypt keys. */
 export async function loadAiConfig(guildId: string | null, fallback = true): Promise<AiProviderConfig | null> {
   const { model: getModelByName } = await import('../db/models/index.js');
-  const AiConfig = getModelByName('AiConfig');
+  const { getModels } = await import('../db/models/index.js');
+  const AiConfig = getModelByName('AiConfig') ?? getModels().AiConfig;
   const { decryptSecret } = await import('../crypto.js');
   const { optionalEnv } = await import('../config.js');
   let row = guildId ? await AiConfig.findOne({ where: { guildId } }) : null;
