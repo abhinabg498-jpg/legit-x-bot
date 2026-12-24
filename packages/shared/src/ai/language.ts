@@ -51,7 +51,9 @@ function normalize(s: string): string {
 function tokenMatch(tok: string, variants: string[]): boolean {
   if (variants.includes(tok)) return true;
   if (tok.length <= 2) return variants.includes(tok);
-  return variants.some((v) => lev(tok, v) <= Math.min(2, Math.floor(v.length / 3)));
+  // More tolerant matching: allow 1-2 edits for short words, up to 3 for longer
+  const threshold = tok.length <= 4 ? 1 : tok.length <= 7 ? 2 : 3;
+  return variants.some((v) => lev(tok, v) <= Math.min(threshold, Math.floor(v.length / 2)));
 }
 
 // ---- Devanagari (shared script, disambiguate by words) ----
@@ -271,16 +273,20 @@ export function detectGaali(text: string): { hasGaali: boolean; lang: Lang; coun
 
   for (const tok of toks) {
     let matched = false;
+    // More tolerant matching for gaali detection — allow more typos
     for (const g of NEP_GAALI) {
-      if (lev(tok, g) <= Math.min(2, Math.floor(g.length / 3))) { nepCount++; matched = true; break; }
+      const threshold = g.length <= 4 ? 1 : g.length <= 7 ? 2 : 3;
+      if (lev(tok, g) <= Math.min(threshold, Math.floor(g.length / 2))) { nepCount++; matched = true; break; }
     }
     if (matched) continue;
     for (const g of HI_GAALI) {
-      if (lev(tok, g) <= Math.min(2, Math.floor(g.length / 3))) { hiCount++; matched = true; break; }
+      const threshold = g.length <= 4 ? 1 : g.length <= 7 ? 2 : 3;
+      if (lev(tok, g) <= Math.min(threshold, Math.floor(g.length / 2))) { hiCount++; matched = true; break; }
     }
     if (matched) continue;
     for (const g of EN_GAALI) {
-      if (lev(tok, g) <= Math.min(2, Math.floor(g.length / 3))) { enCount++; matched = true; break; }
+      const threshold = g.length <= 4 ? 1 : g.length <= 7 ? 2 : 3;
+      if (lev(tok, g) <= Math.min(threshold, Math.floor(g.length / 2))) { enCount++; matched = true; break; }
     }
   }
 

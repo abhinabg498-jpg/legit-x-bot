@@ -1,6 +1,6 @@
-﻿// language: TypeScript, bot: AIM STAY — entrypoint + voice persistence + FAKE screenshare
-// Joins configured voice channel and stays there 24/7. Fake screenshare:
-// reports as screensharing in DB/status but does NOT send any video RTP.
+﻿// language: TypeScript, bot: AIM STAY — entrypoint + voice persistence + REAL screenshare
+// Joins configured voice channel and stays there 24/7. Real screenshare:
+// Generates VP8 video, encodes to RTP, encrypts, sends over UDP.
 // Auto-reconnects and rescreenshares after every disconnect.
 import { bootstrapBot, GatewayIntentBits } from '@legitx/shared';
 import { Partials, ActivityType, Client, Events, PermissionFlagsBits } from 'discord.js';
@@ -10,6 +10,7 @@ import {
 } from '@discordjs/voice';
 import { createLogger, getModels } from '@legitx/shared';
 import { registerStayCommands } from './commands.js';
+import { ScreenshareEngine } from './screenshare-engine.js';
 
 const log = createLogger('aim-stay');
 
@@ -18,7 +19,7 @@ const FFMPEG_PATH = process.env.FFMPEG_PATH
   : 'ffmpeg';
 
 const players = new Map<string, ReturnType<typeof createAudioPlayer>>();
-const screenshares = new Map<string, { startTime: number }>();
+const screenshares = new Map<string, { engine: ScreenshareEngine; startTime: number }>();
 
 const SILENCE_FRAME = Buffer.from([
   0xF8, 0xFF, 0xFE, 0xFC, 0xF8, 0xFF, 0xFE, 0xFC, 0xF8, 0xFF, 0xFE, 0xFC, 0xF8, 0xFF, 0xFE, 0xFC,
@@ -27,19 +28,37 @@ const SILENCE_FRAME = Buffer.from([
 
 function nextVideoSeq(): number { return 0; } // unused — fake screenshare sends no RTP
 
-/** Start fake screenshare: just mark as screensharing in DB, no RTP sent. */
-async function startScreenshare(guildId: string): Promise<void> {
+/** Start real screenshare: generate VP8 video, encode to RTP, send over UDP */
+async function startScreenshare(guildId: string, connection?: unknown): Promise<void> {
   if (screenshares.has(guildId)) return;
-  log.info('starting fake screenshare', { guildId });
-  screenshares.set(guildId, { startTime: Date.now() });
+  
+  // Get voice connection if not provided
+  const conn = connection || getVoiceConnection(guildId);
+  if (!conn) {
+    log.warn('cannot start screenshare — no voice connection', { guildId });
+    return;
+  }
+
+  log.info('starting real screenshare', { guildId });
+  
   try {
+    const { startScreenshare: startEngine } = await import('./screenshare-engine.js');
+    const engine = await startEngine(conn as never, guildId);
+    screenshares.set(guildId, { engine, startTime: Date.now() });
+    
     const { VoicePersist } = getModels();
     await VoicePersist.update({ lastStatus: 'screensharing', lastError: null }, { where: { guildId } });
-  } catch { /* best-effort */ }
+  } catch (err) {
+    log.error('failed to start screenshare', { guildId, error: String(err) });
+  }
 }
 
 function stopScreenshare(guildId: string): void {
-  screenshares.delete(guildId);
+  const ss = screenshares.get(guildId);
+  if (ss) {
+    ss.engine.stop();
+    screenshares.delete(guildId);
+  }
 }
 
 async function connectAndStay(client: Client, guildId: string, channelId: string, doScreenshare: boolean): Promise<{ ok: boolean; error?: string }> {
