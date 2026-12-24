@@ -66,3 +66,7 @@ html, body {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* build v2 — tailwind recompile */
+
+.dashboard-release-v2{--release:2}
