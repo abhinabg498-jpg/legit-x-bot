@@ -268,6 +268,11 @@ export function registerAll(seq: Sequelize) {
     createdAt: now(),
   });
 
+  def('MassMentionStrike', {
+    guildId: gid(), userId: uid(),
+    count: { type: DataTypes.INTEGER, defaultValue: 1 }, updatedAt: now(),
+  }, { indexes: [{ fields: ['guildId', 'userId'], unique: true }] });
+
   def('MusicSettings', {
     guildId: { ...gid(), unique: true },
     defaultVolume: { type: DataTypes.INTEGER, defaultValue: 60 },

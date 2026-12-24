@@ -79,19 +79,49 @@ export function registerAutoMod(client: Client): void {
       const cfg = { ...DEFAULTS, ...(amcfg as object) } as AutoModConfig;
       if (msg.member.permissions.has('ManageMessages')) return; // staff exempt
 
-      // --- mass mention guard: @everyone/@here from normal users = instant delete + report ---
+      // --- mass mention guard: @everyone/@here from normal users ---
+      // 1st strike: delete + report. 2nd+ strike: delete + report + 1-day timeout.
       if (msg.mentions.everyone) {
         await msg.delete().catch(() => null);
+        const { MassMentionStrike } = getModels() as unknown as {
+          MassMentionStrike?: { findOne: (o: unknown) => Promise<{ count: number; updatedAt: Date } | null>; upsert: (o: unknown) => Promise<unknown> };
+        };
+        let strikes = 1;
+        if (MassMentionStrike) {
+          const row = await MassMentionStrike.findOne({ where: { guildId: msg.guild.id, userId: msg.author.id } }).catch(() => null);
+          strikes = (row?.count ?? 0) + 1;
+          await MassMentionStrike.upsert({ guildId: msg.guild.id, userId: msg.author.id, count: strikes, updatedAt: new Date() } as never).catch(() => null);
+        } else {
+          // fallback: count today's automod_mass_mention events from this user
+          strikes = await SecurityEvent.count({
+            where: { guildId: msg.guild.id, actorId: msg.author.id, type: { [Symbol.for('in') as never]: ['automod_mass_mention', 'automod_mass_mention_edit'] } } as never,
+          }).catch(() => 0) + 1;
+        }
+
+        const actionTaken = strikes >= 2 ? 'message_deleted+timeout_1d' : 'message_deleted';
         await SecurityEvent.create({
-          guildId: msg.guild.id, type: 'automod_mass_mention', severity: 'high',
+          guildId: msg.guild.id, type: 'automod_mass_mention', severity: strikes >= 2 ? 'critical' : 'high',
           actorId: msg.author.id, actorTag: msg.author.tag,
           targetType: 'message', targetId: msg.id,
-          details: { detail: 'mass mention (@everyone/@here) by non-staff', channel: msg.channelId },
-          riskScore: 65, actionTaken: 'message_deleted',
+          details: { detail: `mass mention (@everyone/@here), strike ${strikes}`, channel: msg.channelId },
+          riskScore: strikes >= 2 ? 85 : 65, actionTaken,
         }).catch(() => null);
-        await reportToModChannel(msg.guild, `🚨 **Mass mention removed** — ${msg.author.tag} (\`${msg.author.id}\`) used @everyone/@here in <#${msg.channelId}>:\n> ${msg.content.slice(0, 300)}`);
-        await (msg.channel as import('discord.js').TextChannel).send(`🛡️ ${msg.author}, mass mentions are not allowed here.`)
-          .then((m) => setTimeout(() => m.delete().catch(() => null), 5000)).catch(() => null);
+
+        if (strikes >= 2) {
+          // timeout for 1 day (24h) — max 28 days allowed by Discord
+          await msg.member.timeout(24 * 60 * 60 * 1000, 'SECURE AIM X: repeated mass mentions (@everyone/@here)').catch(async () => {
+            // fallback if timeout member object is stale — refetch
+            const fresh = await msg.guild.members.fetch(msg.author.id).catch(() => null);
+            await fresh?.timeout(24 * 60 * 60 * 1000, 'SECURE AIM X: repeated mass mentions').catch(() => null);
+          });
+          await reportToModChannel(msg.guild, `🔇 **User timed out 1 day** — ${msg.author.tag} (\`${msg.author.id}\`) mass-mentioned ${strikes}× (repeat offender). Removed in <#${msg.channelId}>:\n> ${msg.content.slice(0, 250)}`);
+          await (msg.channel as import('discord.js').TextChannel).send(`🔇 ${msg.author} has been **timed out for 1 day** — repeated mass mentions.`)
+            .then((m) => setTimeout(() => m.delete().catch(() => null), 8000)).catch(() => null);
+        } else {
+          await reportToModChannel(msg.guild, `🚨 **Mass mention removed** — ${msg.author.tag} (\`${msg.author.id}\`) used @everyone/@here in <#${msg.channelId}> (strike 1 — next one = 1 day timeout):\n> ${msg.content.slice(0, 250)}`);
+          await (msg.channel as import('discord.js').TextChannel).send(`🛡️ ${msg.author}, mass mentions are not allowed here — **next one = 1 day timeout**.`)
+            .then((m) => setTimeout(() => m.delete().catch(() => null), 8000)).catch(() => null);
+        }
         return;
       }
 
