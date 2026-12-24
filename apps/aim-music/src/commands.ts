@@ -1,4 +1,4 @@
-// language: TypeScript, bot: AIM MUSIC — commands (DisTube player, no Lavalink)
+﻿// language: TypeScript, bot: AIM MUSIC â€” commands (DisTube player, no Lavalink)
 import { Client, ChatInputCommandInteraction, SlashCommandBuilder, PermissionFlagsBits, EmbedBuilder, GuildMember } from 'discord.js';
 import { DisTube, Queue } from 'distube';
 import { getModels, brandEmbed, successEmbed, errorEmbed, createLogger } from '@legitx/shared';
@@ -32,7 +32,6 @@ export function buildMusicCommandData() {
       .addIntegerOption((o) => o.setName('position').setDescription('Queue position').setRequired(true).setMinValue(1)),
     new SlashCommandBuilder().setName('autoplay').setDescription('Toggle autoplay of related tracks')
       .addBooleanOption((o) => o.setName('enabled').setDescription('Enabled').setRequired(true)),
-    new SlashCommandBuilder().setName('247').setDescription('Toggle 24/7 voice stay'),
       new SlashCommandBuilder().setName('favorite').setDescription('Favorite the current track'),
     new SlashCommandBuilder().setName('playlist').setDescription('List your favorites'),
     new SlashCommandBuilder().setName('dj').setDescription('Set the DJ role (only DJ can control music)')
@@ -66,7 +65,7 @@ async function joinAndPlay(i: ChatInputCommandInteraction, dt: DisTube, query: s
     await dt.play(member.voice.channel!, query, { member: i.member as GuildMember, textChannel: i.channel as never });
     const queue = q(dt, i.guildId!);
     const song = queue?.songs[0];
-    await i.editReply({ embeds: [successEmbed('🎵 Added to queue', song ? `[${song.name}](${song.url})` : 'Playing')] });
+    await i.editReply({ embeds: [successEmbed('ðŸŽµ Added to queue', song ? `[${song.name}](${song.url})` : 'Playing')] });
   } catch (e) {
     log.error('play failed', { error: String(e) });
     await i.editReply({ embeds: [errorEmbed('Playback failed', String(e).slice(0, 200))] }).catch(() => null);
@@ -84,45 +83,45 @@ const cmds: Cmd[] = registerDefs([
     if (!results.length) return void i.editReply({ embeds: [errorEmbed('No results', `Nothing found for "${query}"`)] });
     const lines = results.slice(0, 10).map((v: { name?: string; url: string; formattedDuration?: string }, n: number) =>
       `**${n + 1}.** [${v.name ?? 'Unknown'}](${v.url}) \`${v.formattedDuration ?? ''}\``);
-    await i.editReply({ embeds: [brandEmbed({ title: '🔎 Results', description: lines.join('\n') })] });
+    await i.editReply({ embeds: [brandEmbed({ title: 'ðŸ”Ž Results', description: lines.join('\n') })] });
   } },
-  { data: null, execute: async (i, dt) => { const queue = q(dt, i.guildId!); if (!queue) return void i.reply({ content: 'Nothing playing.', ephemeral: true }); queue.pause(); await i.reply({ embeds: [successEmbed('⏸ Paused')] }); } },
-  { data: null, execute: async (i, dt) => { const queue = q(dt, i.guildId!); if (!queue) return void i.reply({ content: 'Nothing playing.', ephemeral: true }); queue.resume(); await i.reply({ embeds: [successEmbed('▶ Resumed')] }); } },
-  { data: null, execute: async (i, dt) => { const queue = q(dt, i.guildId!); if (!queue) return void i.reply({ content: 'Nothing playing.', ephemeral: true }); try { await queue.skip(); await i.reply({ embeds: [successEmbed('⏭ Skipped')] }); } catch { await i.reply({ content: 'Nothing to skip to.', ephemeral: true }); } } },
-  { data: null, execute: async (i, dt) => { const queue = q(dt, i.guildId!); if (!queue) return void i.reply({ content: 'Nothing playing.', ephemeral: true }); try { await queue.previous(); await i.reply({ embeds: [successEmbed('⏮ Previous')] }); } catch { await i.reply({ content: 'No previous track.', ephemeral: true }); } } },
-  { data: null, execute: async (i, dt) => { const queue = q(dt, i.guildId!); if (!queue) return void i.reply({ content: 'Nothing playing.', ephemeral: true }); queue.stop(); await i.reply({ embeds: [successEmbed('⏹ Stopped')] }); } },
+  { data: null, execute: async (i, dt) => { const queue = q(dt, i.guildId!); if (!queue) return void i.reply({ content: 'Nothing playing.', ephemeral: true }); queue.pause(); await i.reply({ embeds: [successEmbed('â¸ Paused')] }); } },
+  { data: null, execute: async (i, dt) => { const queue = q(dt, i.guildId!); if (!queue) return void i.reply({ content: 'Nothing playing.', ephemeral: true }); queue.resume(); await i.reply({ embeds: [successEmbed('â–¶ Resumed')] }); } },
+  { data: null, execute: async (i, dt) => { const queue = q(dt, i.guildId!); if (!queue) return void i.reply({ content: 'Nothing playing.', ephemeral: true }); try { await queue.skip(); await i.reply({ embeds: [successEmbed('â­ Skipped')] }); } catch { await i.reply({ content: 'Nothing to skip to.', ephemeral: true }); } } },
+  { data: null, execute: async (i, dt) => { const queue = q(dt, i.guildId!); if (!queue) return void i.reply({ content: 'Nothing playing.', ephemeral: true }); try { await queue.previous(); await i.reply({ embeds: [successEmbed('â® Previous')] }); } catch { await i.reply({ content: 'No previous track.', ephemeral: true }); } } },
+  { data: null, execute: async (i, dt) => { const queue = q(dt, i.guildId!); if (!queue) return void i.reply({ content: 'Nothing playing.', ephemeral: true }); queue.stop(); await i.reply({ embeds: [successEmbed('â¹ Stopped')] }); } },
   { data: null, execute: async (i, dt) => {
     const queue = q(dt, i.guildId!);
     if (!queue || !queue.songs.length) return void i.reply({ content: 'Queue is empty.', ephemeral: true });
     const songs = queue.songs.slice(0, 15).map((s, n) =>
       `**${n + 1}.** [${s.name ?? 'Unknown'}](${s.url ?? ''}) \`${s.formattedDuration ?? ''}\` ${(s as unknown as { user?: { id: string } }).user ? `<@${(s as unknown as { user: { id: string } }).user.id}>` : ''}`);
-    await i.reply({ embeds: [brandEmbed({ title: `📋 Queue — ${queue.songs.length} track(s)`, description: songs.join('\n') })] });
+    await i.reply({ embeds: [brandEmbed({ title: `ðŸ“‹ Queue â€” ${queue.songs.length} track(s)`, description: songs.join('\n') })] });
   } },
   { data: null, execute: async (i, dt) => {
     const queue = q(dt, i.guildId!);
     const song = queue?.songs[0];
     if (!song) return void i.reply({ content: 'Nothing playing.', ephemeral: true });
     const em = brandEmbed({
-      title: '🎵 Now Playing',
+      title: 'ðŸŽµ Now Playing',
       description: `[${song.name}](${song.url})`,
       thumbnail: { url: song.thumbnail ?? undefined },
       fields: [
-        { name: 'Author', value: song.uploader?.name ?? '—', inline: true },
-        { name: 'Duration', value: song.formattedDuration ?? '—', inline: true },
-        { name: 'Requested by', value: song.user ? `<@${song.user.id}>` : '—', inline: true },
+        { name: 'Author', value: song.uploader?.name ?? 'â€”', inline: true },
+        { name: 'Duration', value: song.formattedDuration ?? 'â€”', inline: true },
+        { name: 'Requested by', value: song.user ? `<@${song.user.id}>` : 'â€”', inline: true },
       ],
     });
     await i.reply({ embeds: [em] });
   } },
-  { data: null, execute: async (i, dt) => { const queue = q(dt, i.guildId!); if (!queue) return void i.reply({ content: 'Queue is empty.', ephemeral: true }); const n = queue.songs.length; queue.songs = [] as never; await i.reply({ embeds: [successEmbed('🗑 Queue Cleared', `${n - 1} track(s) removed`)] }); } },
-  { data: null, execute: async (i, dt) => { const queue = q(dt, i.guildId!); if (!queue) return void i.reply({ content: 'Queue is empty.', ephemeral: true }); queue.shuffle(); await i.reply({ embeds: [successEmbed('🔀 Shuffled')] }); } },
+  { data: null, execute: async (i, dt) => { const queue = q(dt, i.guildId!); if (!queue) return void i.reply({ content: 'Queue is empty.', ephemeral: true }); const n = queue.songs.length; queue.songs = [] as never; await i.reply({ embeds: [successEmbed('ðŸ—‘ Queue Cleared', `${n - 1} track(s) removed`)] }); } },
+  { data: null, execute: async (i, dt) => { const queue = q(dt, i.guildId!); if (!queue) return void i.reply({ content: 'Queue is empty.', ephemeral: true }); queue.shuffle(); await i.reply({ embeds: [successEmbed('ðŸ”€ Shuffled')] }); } },
   { data: null, execute: async (i, dt) => {
     const queue = q(dt, i.guildId!);
     if (!queue) return void i.reply({ content: 'Nothing playing.', ephemeral: true });
     const mode = i.options.getString('mode');
-    if (mode === 'off') { queue.setRepeatMode(0); await i.reply({ content: '🔁 Loop: off', ephemeral: true }); }
-    else if (mode === 'queue') { queue.setRepeatMode(2); await i.reply({ content: '🔁 Loop: queue', ephemeral: true }); }
-    else { queue.setRepeatMode(1); await i.reply({ content: '🔁 Loop: track', ephemeral: true }); }
+    if (mode === 'off') { queue.setRepeatMode(0); await i.reply({ content: 'ðŸ” Loop: off', ephemeral: true }); }
+    else if (mode === 'queue') { queue.setRepeatMode(2); await i.reply({ content: 'ðŸ” Loop: queue', ephemeral: true }); }
+    else { queue.setRepeatMode(1); await i.reply({ content: 'ðŸ” Loop: track', ephemeral: true }); }
   } },
   { data: null, execute: async (i, dt) => {
     const queue = q(dt, i.guildId!);
@@ -131,7 +130,7 @@ const cmds: Cmd[] = registerDefs([
     await queue.setVolume(vol);
     const { MusicSettings } = getModels();
     await MusicSettings.upsert({ guildId: i.guildId!, defaultVolume: vol } as never);
-    await i.reply({ embeds: [successEmbed('🔊 Volume', `Set to ${vol}%`)] });
+    await i.reply({ embeds: [successEmbed('ðŸ”Š Volume', `Set to ${vol}%`)] });
   } },
   { data: null, execute: async (i, dt) => {
     const queue = q(dt, i.guildId!);
@@ -140,7 +139,7 @@ const cmds: Cmd[] = registerDefs([
     const parts = t.split(':').map(Number);
     const secs = parts.length === 2 ? parts[0] * 60 + parts[1] : parts[0];
     await queue.seek(Number.isFinite(secs) ? secs : 0);
-    await i.reply({ embeds: [successEmbed('⏩ Seeked', t)] });
+    await i.reply({ embeds: [successEmbed('â© Seeked', t)] });
   } },
   { data: null, execute: async (i, dt) => {
     const queue = q(dt, i.guildId!);
@@ -148,7 +147,7 @@ const cmds: Cmd[] = registerDefs([
     const pos = i.options.getInteger('position', true);
     if (pos >= queue.songs.length) return void i.reply({ content: 'Invalid position.', ephemeral: true });
     const removed = queue.songs.splice(pos, 1)[0];
-    await i.reply({ embeds: [successEmbed('🗑 Removed', removed?.name ?? '')] });
+    await i.reply({ embeds: [successEmbed('ðŸ—‘ Removed', removed?.name ?? '')] });
   } },
   { data: null, execute: async (i, dt) => {
     const enabled = i.options.getBoolean('enabled', true);
@@ -156,16 +155,7 @@ const cmds: Cmd[] = registerDefs([
     await MusicSettings.upsert({ guildId: i.guildId!, autoplay: enabled } as never);
     const queue = q(dt, i.guildId!);
     if (queue) await dt.toggleAutoplay(i.channel as never);
-    await i.reply({ embeds: [successEmbed('♾ Autoplay', enabled ? 'Enabled — related tracks play when the queue drains.' : 'Disabled.')] });
-  } },
-  { data: null, execute: async (i, dt) => {
-    const { MusicSettings } = getModels();
-    const cur = await MusicSettings.findOne({ where: { guildId: i.guildId! } });
-    const next = !cur?.stay247;
-    await MusicSettings.upsert({ guildId: i.guildId!, stay247: next } as never);
-    const queue = q(dt, i.guildId!);
-    if (queue && !next) { /* leave happens on idle */ }
-    await i.reply({ embeds: [successEmbed('📌 24/7 Mode', next ? 'On — I will stay in voice even when idle.' : 'Off.')] });
+    await i.reply({ embeds: [successEmbed('â™¾ Autoplay', enabled ? 'Enabled â€” related tracks play when the queue drains.' : 'Disabled.')] });
   } },
   { data: null, execute: async (i, dt) => {
     const queue = q(dt, i.guildId!);
@@ -173,20 +163,20 @@ const cmds: Cmd[] = registerDefs([
     if (!song) return void i.reply({ content: 'Nothing playing.', ephemeral: true });
     const { Favorite } = getModels();
     await Favorite.create({ userId: i.user.id, guildId: i.guildId!, title: song.name ?? '', uri: song.url });
-    await i.reply({ embeds: [successEmbed('❤ Saved', song.name ?? '')] });
+    await i.reply({ embeds: [successEmbed('â¤ Saved', song.name ?? '')] });
   } },
   { data: null, execute: async (i) => {
     const { Favorite } = getModels();
     const favs = await Favorite.findAll({ where: { userId: i.user.id }, limit: 25 });
     if (!favs.length) return void i.reply({ content: 'No favorites yet. Use /favorite while a track plays.', ephemeral: true });
     const lines = favs.map((f: { title: string; uri: string }, n: number) => `**${n + 1}.** [${f.title}](${f.uri})`);
-    await i.reply({ embeds: [brandEmbed({ title: '❤ Your Favorites', description: lines.join('\n') })] });
+    await i.reply({ embeds: [brandEmbed({ title: 'â¤ Your Favorites', description: lines.join('\n') })] });
   } },
   { data: null, execute: async (i) => {
     const role = i.options.getRole('role', true);
     const { MusicSettings } = getModels();
     await MusicSettings.upsert({ guildId: i.guildId!, djRoleId: role.id } as never);
-    await i.reply({ embeds: [successEmbed('🎙 DJ Role', `Set to <@&${role.id}>`)] });
+    await i.reply({ embeds: [successEmbed('ðŸŽ™ DJ Role', `Set to <@&${role.id}>`)] });
   } },
   { data: null, execute: async (i, dt) => {
     const queue = q(dt, i.guildId!);
@@ -194,27 +184,27 @@ const cmds: Cmd[] = registerDefs([
     const f = i.options.getString('filter', true);
     if (f === 'off') { queue.filters.clear(); await i.reply({ content: 'Filters off.', ephemeral: true }); }
     else {
-      if (queue.filters.has(f)) { queue.filters.remove(f); await i.reply({ embeds: [successEmbed('🎛 Filter', `${f} off`)] }); }
-      else { queue.filters.add(f); await i.reply({ embeds: [successEmbed('🎛 Filter', `${f} on`)] }); }
+      if (queue.filters.has(f)) { queue.filters.remove(f); await i.reply({ embeds: [successEmbed('ðŸŽ› Filter', `${f} off`)] }); }
+      else { queue.filters.add(f); await i.reply({ embeds: [successEmbed('ðŸŽ› Filter', `${f} on`)] }); }
     }
   } },
   { data: null, execute: async (i) => {
     const { MusicSettings } = getModels();
     const s = await MusicSettings.findOne({ where: { guildId: i.guildId! } });
     await i.reply({ embeds: [brandEmbed({
-      title: '⚙ Music Settings',
+      title: 'âš™ Music Settings',
       description: [
         `Default volume: **${s?.defaultVolume ?? 60}%**`,
         `Autoplay: **${s?.autoplay ? 'on' : 'off'}**`,
         `24/7: **${s?.stay247 ? 'on' : 'off'}**`,
-        `DJ role: ${s?.djRoleId ? `<@&${s.djRoleId}>` : '—'}`,
+        `DJ role: ${s?.djRoleId ? `<@&${s.djRoleId}>` : 'â€”'}`,
         `Max queue length: **${s?.maxQueueLength ?? 200}**`,
       ].join('\n'),
     })] });
   } },
   { data: null, execute: async (i) => {
     await i.reply({ embeds: [brandEmbed({
-      title: '🎧 AIM MUSIC — Commands',
+      title: 'ðŸŽ§ AIM MUSIC â€” Commands',
       description: '`/play` `/search` `/pause` `/resume` `/skip` `/previous` `/stop` `/queue` `/nowplaying` `/clear` `/shuffle` `/loop` `/volume` `/seek` `/remove` `/autoplay` `/247` `/favorite` `/playlist` `/dj` `/filter` `/settings`',
     })] });
   } },
@@ -248,7 +238,7 @@ export function registerMusicCommands(client: Client, dt: DisTube): void {
       await cmd.execute(i, dt);
     } catch (e) {
       log.error(`/music ${i.commandName} failed`, { error: String(e) });
-      const msg = { content: '⚠️ Music command failed.', ephemeral: true } as const;
+      const msg = { content: 'âš ï¸ Music command failed.', ephemeral: true } as const;
       if (i.deferred || i.replied) await i.editReply({ content: msg.content }).catch(() => null);
       else await i.reply(msg).catch(() => null);
     }

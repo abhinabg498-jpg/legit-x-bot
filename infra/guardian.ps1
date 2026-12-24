@@ -1,5 +1,5 @@
-# language: PowerShell — LEGIT X bot guardian: starts all 4 bots, restarts on crash, logs to logs/
-# Register once as a Scheduled Task (SYSTEM, at boot) — see infra\install-autostart.ps1
+﻿# language: PowerShell â€” LEGIT X bot guardian: starts all 4 bots, restarts on crash, logs to logs/
+# Register once as a Scheduled Task (SYSTEM, at boot) â€” see infra\install-autostart.ps1
 
 $root = 'E:\LEGIT X'
 $bots = @(
@@ -15,13 +15,15 @@ function Test-BotAlive($name) {
         Select-Object -First 1
 }
 
+$env:FFMPEG_PATH = 'C:\Users\Admin\AppData\Local\Microsoft\WinGet\Packages\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\ffmpeg-9.1-full_build\bin'
+$env:Path = "$env:Path;$bin"
 $nodeExe = (Get-Command node.exe).Source
 $tsxPath = Join-Path $root 'node_modules\tsx\dist\cli.mjs'
 
 foreach ($bot in $bots) {
-    if (Test-BotAlive $bot.Name) { continue }  # already running — never double-start
+    if (Test-BotAlive $bot.Name) { continue }  # already running â€” never double-start
 
-    # quote every path — 'E:\LEGIT X' has a space; unquoted, node splits argv on it
+    # quote every path â€” 'E:\LEGIT X' has a space; unquoted, node splits argv on it
     Start-Process -FilePath $nodeExe `
         -ArgumentList "`"$tsxPath`"", "`"$(Join-Path $root $bot.Script)`"" `
         -WorkingDirectory $root `

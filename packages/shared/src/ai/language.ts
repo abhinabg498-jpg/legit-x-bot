@@ -10,12 +10,16 @@ const ARABIC_RE = /[\u0600-\u06FF]/;
 const CJK_RE = /[\u4E00-\u9FFF\u3040-\u30FF]/;
 const CYRILLIC_RE = /[\u0400-\u04FF]/;
 
+// Devanagari is shared by Hindi and Nepali — score script words to disambiguate
+const NE_DEVA = ['छ', 'हो', 'मा', 'मलाई', 'हामी', 'तिमी', 'के छ', 'कस्तो', 'कति', 'गर्', 'भयो', 'हुन्छ', 'खाना', 'नमस्ते', 'धन्यवाद'];
+const HI_DEVA = ['क्या', 'है', 'हैं', 'नहीं', 'करता', 'करो', 'आप', 'तुम', 'मुझे', 'हमारा', 'अच्छा', 'ठीक', 'यार', 'भाई', 'क्यों'];
+
 // Romanized Nepali markers — words that basically don't occur in English/Hindi
 const NEP_ROMAN = [
   'k xa', 'k chha', 'kasto', 'kati', 'timi', 'timro', 'tapai', 'ma ', 'malai', 'hamro', 'hami',
   'khai', 'haina', 'huncha', 'hudaina', 'garchau', 'gardai', 'garne', 'gareko', 'vayo', 'bhayo',
   'khana', 'janu', 'aunu', 'basnu', 'garna', 'kina', 'tara ', ' ani ', 'ra ', 'chha', 'cha ',
-  'bro ', 'dai ', 'didi ', 'sathi', 'ghar', 'kaam', 'kam ', 'nepal', 'namaste', 'sanchai',
+  'dai ', 'didi ', 'sathi', 'ghar', 'kaam', 'kam ', 'nepal', 'namaste', 'sanchai',
   'thik', 'thikai', 'hola', 'pugyo', 'pardaina', 'aaja', 'hijo', 'bholi', 'beluka', 'bihana',
   'kta', 'kti', 'usko', 'yesko', 'tyo ', 'yo ', 'kasari', 'kina', 'katta', 'khatam',
 ];
@@ -29,8 +33,15 @@ const HI_ROMAN = [
 export function detectLanguage(text: string): Lang {
   const t = ' ' + text.toLowerCase() + ' ';
   if (DEVA_RE.test(text)) {
-    // Devanagari — could be Nepali or Hindi; treat as Nepali by default (target audience)
-    return 'ne-deva';
+    // Devanagari — shared script; score Hindi vs Nepali words, default Nepali (target audience)
+    const ne = NE_DEVA.reduce((a, w) => a + (text.includes(w) ? 1 : 0), 0);
+    const hi = HI_DEVA.reduce((a, w) => a + (text.includes(w) ? 1 : 0), 0);
+    if (hi > ne) return 'hi';
+    if (ne > hi) return 'ne-deva';
+    // Latin-script signals can tip it (mixed-script messages)
+    const nepScore = NEP_ROMAN.reduce((acc, w) => acc + (t.includes(w) ? 1 : 0), 0);
+    const hiScore = HI_ROMAN.reduce((acc, w) => acc + (t.includes(w) ? 1 : 0), 0);
+    return hiScore > nepScore ? 'hi' : 'ne-deva';
   }
   if (ARABIC_RE.test(text) || CJK_RE.test(text) || CYRILLIC_RE.test(text)) return 'other';
 
@@ -73,8 +84,13 @@ export function talksSystemPrompt(lang: Lang, custom?: string | null): string {
     `Hard limits: no targeted harassment, no threats, no hate speech, no slurs directed at ` +
     `anyone. Light teasing of the person talking to you is fine when the vibe calls for it.\n\n` +
     `Language: reply in ${langName(lang)}. Match the user's register exactly — if they write ` +
-    `Romanized Nepali in Latin letters, reply in Romanized Nepali, NOT Devanagari. If they mix ` +
-    `Nepali and English in one message, mix naturally the same way.\n\n` +
+    `Romanized Nepali in Latin letters, reply in Romanized Nepali, NOT Devanagari. If they write ` +
+    `in Devanagari Nepali, reply in Devanagari Nepali. If they write Hindi or Hinglish, reply in ` +
+    `Hinglish (Roman script) unless they used Devanagari — then reply in Devanagari Hindi. If they mix ` +
+    `Nepali/Hindi and English in one message (very common — "bro k xa", "aaj kya scene hai"), ` +
+    `mix naturally the same way with English words woven in. You are fully fluent in all three: ` +
+    `English, Hindi, and Nepali — code-switching between them mid-sentence is natural and encouraged ` +
+    `when the user does it first.\n\n` +
     `Style: keep responses conversational length (1-4 sentences) unless asked for something ` +
     `long like an explanation or code. Use Discord-flavored tone, no markdown headers.`;
   if (custom) return `${base}\n\nServer-specific personality additions (from admins):\n${custom}`;

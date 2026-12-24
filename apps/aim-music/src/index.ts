@@ -25,6 +25,11 @@ await bootstrapBot({
       emitNewSongOnly: true,
       savePreviousSongs: true,
       nsfw: true,
+      ffmpeg: {
+        path: process.env.FFMPEG_PATH
+          ? process.env.FFMPEG_PATH + '\\ffmpeg.exe'
+          : 'ffmpeg',
+      },
     });
 
     registerMusicCommands(client, distube);

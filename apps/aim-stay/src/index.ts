@@ -1,4 +1,4 @@
-// language: TypeScript, bot: AIM STAY — entrypoint + voice persistence engine
+﻿// language: TypeScript, bot: AIM STAY â€” entrypoint + voice persistence engine
 // Stays connected to a configured voice channel, reconnects on failure,
 // persists config in DB. Handles multiple guilds independently.
 import { bootstrapBot, GatewayIntentBits } from '@legitx/shared';
@@ -27,7 +27,7 @@ async function connectAndStay(client: Client, guildId: string, channelId: string
   const channel = guild.channels.cache.get(channelId);
   if (!channel || !('guild' in channel)) {
     await updateStatus(guildId, 'channel_missing', 'voice channel not found');
-    return { ok: false, error: 'voice channel not found — it may have been deleted' };
+    return { ok: false, error: 'voice channel not found â€” it may have been deleted' };
   }
   const me = guild.members.me;
   if (!me) return { ok: false, error: 'bot not ready' };
@@ -36,7 +36,7 @@ async function connectAndStay(client: Client, guildId: string, channelId: string
   if (!perms?.has(PermissionFlagsBits.Connect) || !perms?.has(PermissionFlagsBits.Speak)) {
     const missing = [!perms?.has(PermissionFlagsBits.Connect) ? 'Connect' : null, !perms?.has(PermissionFlagsBits.Speak) ? 'Speak' : null].filter(Boolean).join(', ');
     await updateStatus(guildId, 'permission_denied', `missing: ${missing}`);
-    return { ok: false, error: `channel is locked against me — missing: ${missing}. Ask an admin to grant ${missing} for the bot in that channel. I will NOT bypass a channel lock.` };
+    return { ok: false, error: `channel is locked against me â€” missing: ${missing}. Ask an admin to grant ${missing} for the bot in that channel. I will NOT bypass a channel lock.` };
   }
 
   // prevent duplicate connections
@@ -47,7 +47,7 @@ async function connectAndStay(client: Client, guildId: string, channelId: string
     const connection = joinVoiceChannel({
       guildId, channelId,
       adapterCreator: (channel as unknown as { guild: { voiceAdapterCreator: never } }).guild.voiceAdapterCreator,
-      selfDeaf: true, selfMute: false,
+      selfDeaf: false, selfMute: false, // hearing + mic both ON per operator spec
     });
 
     const player = createAudioPlayer({ behaviors: { noSubscriber: NoSubscriberBehavior.Play } });
@@ -79,7 +79,7 @@ async function connectAndStay(client: Client, guildId: string, channelId: string
         ]);
         // reconnected
       } catch {
-        // genuinely disconnected — reconnect with backoff
+        // genuinely disconnected â€” reconnect with backoff
         await updateStatus(guildId, 'reconnecting', null);
         await scheduleReconnect(client, guildId, channelId, 1);
       }
@@ -135,7 +135,7 @@ async function restoreAll(client: Client): Promise<void> {
 await bootstrapBot({
   name: 'aim-stay',
   intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates],
-  presence: () => ({ name: '📍 24/7 voice — LEGIT AIM', type: ActivityType.Custom, state: 'LEGIT AIM 24/7', status: 'dnd' as const }),
+  presence: () => ({ name: 'ðŸ“ 24/7 voice â€” LEGIT AIM', type: ActivityType.Custom, state: 'LEGIT AIM 24/7', status: 'online' as const }),
   setup: async ({ client, log }) => {
     await registerStayCommands(client);
     await restoreAll(client as Client);
