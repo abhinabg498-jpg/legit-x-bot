@@ -1,6 +1,6 @@
-﻿# language: PowerShell — LEGIT X bot guardian: starts all 4 bots, restarts on crash, loops forever
-# Register once as a Scheduled Task (SYSTEM, at boot) — see infra\install-autostart.ps1
-# Runs as a background service: checks every 30s, restarts any dead bot.
+﻿# language: PowerShell — LEGIT X bot guardian: 24/7 daemon, never exits
+# Runs as a background service: checks every 15s, restarts any dead bot.
+# All 4 bots forced online permanently: SECURE AIM X, AIM MUSIC, AIM STAY, AIM TALKS.
 
 $root = 'E:\LEGIT X'
 $bots = @(
@@ -20,13 +20,19 @@ $env:FFMPEG_PATH = 'C:\Users\Admin\AppData\Local\Microsoft\WinGet\Packages\Gyan.
 $nodeExe = (Get-Command node.exe).Source
 $tsxPath = Join-Path $root 'node_modules\tsx\dist\cli.mjs'
 
-Write-Host "[guardian] starting loop — will restart dead bots every 30s"
+function Write-GuardianLog($msg) {
+    $ts = Get-Date -Format 'yyyy-MM-dd HH:mm:ss'
+    "$ts | $msg" | Out-File -FilePath (Join-Path $root 'logs\guardian.log') -Append
+    Write-Host "$ts | $msg"
+}
+
+Write-GuardianLog '[guardian] 24/7 DAEMON STARTED — all bots forced online'
 
 while ($true) {
     foreach ($bot in $bots) {
         $alive = Test-BotAlive $bot.Name
         if (-not $alive) {
-            Write-Host "[guardian] $($bot.Name) is DOWN — restarting at $(Get-Date -Format 'HH:mm:ss')"
+            Write-GuardianLog "[guardian] $($bot.Name) is DOWN — restarting"
             try {
                 Start-Process -FilePath $nodeExe `
                     -ArgumentList "`"$tsxPath`"", "`"$(Join-Path $root $bot.Script)`"" `
@@ -34,10 +40,11 @@ while ($true) {
                     -WindowStyle Hidden `
                     -RedirectStandardOutput (Join-Path $root "logs\$($bot.Name).log") `
                     -RedirectStandardError (Join-Path $root "logs\$($bot.Name).err.log")
+                Write-GuardianLog "[guardian] $($bot.Name) restarted successfully"
             } catch {
-                Write-Host "[guardian] failed to start $($bot.Name): $_"
+                Write-GuardianLog "[guardian] FAILED to start $($bot.Name): $_"
             }
         }
     }
-    Start-Sleep -Seconds 30
+    Start-Sleep -Seconds 15
 }

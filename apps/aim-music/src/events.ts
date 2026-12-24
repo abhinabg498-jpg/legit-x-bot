@@ -38,14 +38,12 @@ export function registerMusicEvents(client: Client, dt: DisTube): void {
 
   // ---- finish / empty ----
   dt.on(Events.FINISH, async (queue: Queue) => {
-    const { MusicSettings } = getModels();
+    // NEVER leave voice channel — stay 24/7 per user demand
     const guildId = queue.textChannel?.guildId ?? '';
-    const settings = await MusicSettings.findOne({ where: { guildId } });
-    if (!settings?.stay247) {
-      setTimeout(() => {
-        const q = dt.getQueue(guildId);
-        if (!q || q.songs.length === 0) { try { dt.voices.leave(guildId); } catch { /* already gone */ } }
-      }, 60_000);
+    const q = dt.getQueue(guildId);
+    if (q && !q.playing) {
+      // keep connection alive even when nothing is playing
+      try { q.pause(false); } catch { /* keep connected */ }
     }
   });
 
@@ -82,3 +80,20 @@ export function registerMusicEvents(client: Client, dt: DisTube): void {
 }
 
 // helper used by commands.ts
+
+// ---- voice persistence: auto-rejoin if kicked/disconnected ----
+client.on(Events.VoiceStateUpdate, async (oldState, newState) => {
+  if (newState.member?.id !== client.user?.id) return;
+  const queue = dt.getQueue(newState.guild.id);
+  if (!queue || !newState.channelId) return;
+  if (oldState.channelId && !newState.channelId && queue.connection) {
+    setTimeout(async () => {
+      try {
+        const ch = newState.guild.channels.cache.get(oldState.channelId);
+        if (ch && ch.isVoiceBased()) {
+          await queue.node.connect(ch as any);
+        }
+      } catch { /* rejoin will retry on next state change */ }
+    }, 5_000);
+  }
+});
