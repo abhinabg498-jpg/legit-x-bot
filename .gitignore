@@ -1,0 +1,24 @@
+# dependencies
+node_modules/
+.next/
+dist/
+*.tsbuildinfo
+
+# env — never commit secrets
+.env
+.env.local
+.env*.local
+
+# logs
+logs/
+*.log
+
+# os
+.DS_Store
+Thumbs.db
+
+# vercel
+.vercel
+
+# ts
+*.tsbuildinfo

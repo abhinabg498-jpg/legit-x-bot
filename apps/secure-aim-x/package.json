@@ -1,0 +1,19 @@
+{
+  "name": "@legitx/secure-aim-x",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "start": "tsx src/index.ts"
+  },
+  "dependencies": {
+    "@legitx/shared": "*",
+    "discord.js": "^14.16.3",
+    "express": "^4.21.1",
+    "helmet": "^8.0.0"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.2",
+    "@types/express": "^5.0.0"
+  }
+}

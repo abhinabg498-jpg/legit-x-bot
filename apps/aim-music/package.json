@@ -1,0 +1,17 @@
+{
+  "name": "@legitx/aim-music",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "start": "tsx src/index.ts"
+  },
+  "dependencies": {
+    "@legitx/shared": "*",
+    "discord.js": "^14.16.3",
+    "lavalink-client": "^2.4.0"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.2"
+  }
+}

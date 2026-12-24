@@ -1,0 +1,23 @@
+// language: TypeScript, bot: AIM TALKS — entrypoint
+// Conversational AI: mention/reply activation, multilingual, context memory.
+import { bootstrapBot, GatewayIntentBits } from '@legitx/shared';
+import { Partials, ActivityType } from 'discord.js';
+import { registerTalksHandlers } from './handlers.js';
+import { registerTalksCommands } from './commands.js';
+
+await bootstrapBot({
+  name: 'aim-talks',
+  intents: [
+    GatewayIntentBits.Guilds,
+    GatewayIntentBits.GuildMessages,
+    GatewayIntentBits.MessageContent,
+    GatewayIntentBits.DirectMessages,
+  ],
+  partials: [Partials.Message, Partials.Channel],
+  presence: () => ({ name: '💬 chat with me', type: ActivityType.Listening }),
+  setup: async ({ client, log }) => {
+    await registerTalksHandlers(client);
+    await registerTalksCommands(client);
+    log.info('AIM TALKS ready');
+  },
+});

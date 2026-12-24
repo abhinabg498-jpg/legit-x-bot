@@ -1,0 +1,32 @@
+{
+  "name": "legit-x-monorepo",
+  "private": true,
+  "version": "1.0.0",
+  "workspaces": [
+    "packages/shared",
+    "apps/secure-aim-x",
+    "apps/aim-music",
+    "apps/aim-stay",
+    "apps/aim-talks",
+    "dashboard"
+  ],
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "db:migrate": "node scripts/db-migrate.mjs",
+    "db:seed": "node scripts/db-seed.mjs",
+    "build:shared": "npm run build --workspace packages/shared",
+    "dev:secure": "npm run dev --workspace apps/secure-aim-x",
+    "dev:music": "npm run dev --workspace apps/aim-music",
+    "dev:stay": "npm run dev --workspace apps/aim-stay",
+    "dev:talks": "npm run dev --workspace apps/aim-talks",
+    "dev:dashboard": "npm run dev --workspace dashboard",
+    "start:secure": "npm run start --workspace apps/secure-aim-x",
+    "start:music": "npm run start --workspace apps/aim-music",
+    "start:stay": "npm run start --workspace apps/aim-stay",
+    "start:talks": "npm run start --workspace apps/aim-talks",
+    "start:dashboard": "npm run start --workspace dashboard",
+    "start:all": "node scripts/start-all.mjs",
+    "deploy:commands": "node scripts/deploy-commands.mjs",
+    "test": "node --test tests/"
+  }
+}
