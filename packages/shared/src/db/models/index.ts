@@ -324,7 +324,7 @@ export function registerAll(seq: Sequelize) {
   m.Playlist.hasMany(m.PlaylistItem, { foreignKey: 'playlistId', as: 'items' });
   m.PlaylistItem.belongsTo(m.Playlist, { foreignKey: 'playlistId' });
 
-  return { ok: true };
+  return { ok: true, ...m };
 }
 
 export type Models = { ok: boolean } & Record<string, any>;

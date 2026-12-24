@@ -31,10 +31,11 @@ export function getDatabaseUrl(): string {
 
 /** Secrets that must exist before a given bot process starts. */
 export function loadBotEnv(name: string): BotEnv {
+  const key = name.toUpperCase().replace(/-/g, '_');
   return {
-    token: required(`${name}_TOKEN`),
-    clientId: required(`${name}_CLIENT_ID`),
-    clientSecret: optional(`${name}_CLIENT_SECRET`),
+    token: required(`${key}_TOKEN`),
+    clientId: required(`${key}_CLIENT_ID`),
+    clientSecret: optional(`${key}_CLIENT_SECRET`),
   };
 }
 
