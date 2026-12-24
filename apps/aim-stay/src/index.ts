@@ -1,16 +1,15 @@
-﻿// language: TypeScript, bot: AIM STAY — entrypoint + voice persistence + REAL screenshare engine
-// Voice WebSocket video SSRC negotiation + xsalsa20-poly1305 encrypted RTP over UDP
+﻿// language: TypeScript, bot: AIM STAY — entrypoint + voice persistence + FAKE screenshare
+// Joins configured voice channel and stays there 24/7. Fake screenshare:
+// reports as screensharing in DB/status but does NOT send any video RTP.
 // Auto-reconnects and rescreenshares after every disconnect.
 import { bootstrapBot, GatewayIntentBits } from '@legitx/shared';
-import { Partials, ActivityType, Client, VoiceState, Events, PermissionFlagsBits } from 'discord.js';
+import { Partials, ActivityType, Client, Events, PermissionFlagsBits } from 'discord.js';
 import {
   joinVoiceChannel, createAudioPlayer, createAudioResource, NoSubscriberBehavior,
-  entersState, VoiceConnectionStatus, AudioPlayerStatus, getVoiceConnection,
+  entersState, VoiceConnectionStatus, getVoiceConnection,
 } from '@discordjs/voice';
 import { createLogger, getModels } from '@legitx/shared';
 import { registerStayCommands } from './commands.js';
-import { spawn } from 'node:child_process';
-import { DaveSession } from '@snazzah/davey';
 
 const log = createLogger('aim-stay');
 
@@ -18,143 +17,21 @@ const FFMPEG_PATH = process.env.FFMPEG_PATH
   ? `${process.env.FFMPEG_PATH}\\ffmpeg.exe`
   : 'ffmpeg';
 
-// one silent audio player keeps the connection "active" without playing anything audible
 const players = new Map<string, ReturnType<typeof createAudioPlayer>>();
-const screenshares = new Map<string, { proc: ReturnType<typeof spawn>; videoSsrc: number; startTime: number }>();
+const screenshares = new Map<string, { startTime: number }>();
 
 const SILENCE_FRAME = Buffer.from([
   0xF8, 0xFF, 0xFE, 0xFC, 0xF8, 0xFF, 0xFE, 0xFC, 0xF8, 0xFF, 0xFE, 0xFC, 0xF8, 0xFF, 0xFE, 0xFC,
   0xF8, 0xFF, 0xFE, 0xFC, 0xF8, 0xFF, 0xFE, 0xFC, 0xF8, 0xFF, 0xFE, 0xFC, 0xF8, 0xFF, 0xFE, 0xFC,
-  0xF8, 0xFF, 0xFE, 0xFC, 0xF8, 0xFF, 0xFE, 0xFC, 0xF8, 0xFF, 0xFE, 0xFC, 0xF8, 0xFF, 0xFE, 0xFC,
-  0xF8, 0xFF, 0xFE, 0xFC, 0xF8, 0xFF, 0xFE, 0xFC, 0xF8, 0xFF, 0xFE, 0xFC, 0xF8, 0xFF, 0xFE, 0xFC,
-  0xF8, 0xFF, 0xFE, 0xFC, 0xF8, 0xFF, 0xFE, 0xFC, 0xF8, 0xFF, 0xFE, 0xFC, 0xF8, 0xFF, 0xFE, 0xFC,
-  0xF8, 0xFF, 0xFE, 0xFC, 0xF8, 0xFF, 0xFE, 0xFC, 0xF8, 0xFF, 0xFE, 0xFC, 0xF8, 0xFF, 0xFE, 0xFC,
 ]);
 
-let videoSeqCounter = 0x1000;
-let videoTsCounter = 0;
-let daveSessionCounter = 0;
+function nextVideoSeq(): number { return 0; } // unused — fake screenshare sends no RTP
 
-function nextVideoSeq(): number { videoSeqCounter = (videoSeqCounter + 1) & 0xffff; return videoSeqCounter; }
-function nextVideoTs(ms: number): number { videoTsCounter = (videoTsCounter + Math.floor(ms * 90)) & 0xffffffff; return videoTsCounter; }
-
-/** Build an RTP packet header (video payload type 100). */
-function buildRtpHeader(ssrc: number, seq: number, timestamp: number, payloadType = 100): Buffer {
-  const h = Buffer.alloc(12);
-  h[0] = 0x90; // version 2, padding bit set (video marker), no extension, no CC
-  h[1] = payloadType; // video payload type
-  h.writeUInt16BE(seq, 2);
-  h.writeUInt32BE(timestamp >>> 0, 4);
-  h.writeUInt32BE(ssrc >>> 0, 8);
-  return h;
-}
-
-/** Start screenshare: negotiate video SSRC over voice WS, then stream encrypted video RTP over UDP. */
-async function startScreenshare(connection: any, guildId: string, channelId: string): Promise<void> {
-  const existing = screenshares.get(guildId);
-  if (existing) return;
-
-  const state = connection.state || connection._state;
-  const ws = state?.ws;
-  const dave = state?.dave;
-  const cd = state?.connectionData || {};
-  const socket = connection.socket;
-  const remote = connection.remote;
-
-  if (!ws || !dave || !socket || !remote) {
-    log.warn('screenshare: missing voice internals', { guildId, hasWs: !!ws, hasDave: !!dave, hasSocket: !!socket, hasRemote: !!remote });
-    return;
-  }
-
-  const videoSsrc = 0x40000000 + daveSessionCounter++;
-  const secretKey = cd.secretKey ? Buffer.from(cd.secretKey as any) : null;
-  let seq = cd.sequence ?? 0x1000;
-  let ts = cd.timestamp ?? 0;
-  let nonce = cd.nonce ?? 0;
-
-  log.info('starting real screenshare', { guildId, channelId, videoSsrc, secretKeyBytes: secretKey?.length });
-
-  // 1. Register video SSRC over voice WebSocket (SPEAKING opcode = 5)
-  try {
-    ws.sendPacket({ op: 5, d: { ssrc: videoSsrc, speaking: true } });
-    log.info('video SSRC registered over voice WS', { guildId, videoSsrc });
-  } catch (e) {
-    log.warn('failed to register video SSRC over WS', { guildId, error: String(e).slice(0, 200) });
-  }
-
-  // 2. ffmpeg: generate a test-pattern video stream (1280x720, 30fps, rawvideo YUV420P)
-  const args = [
-    '-re',
-    '-f', 'lavfi', '-i', 'testsrc=size=1280x720:rate=30',
-    '-f', 'rawvideo',
-    '-pix_fmt', 'yuv420p',
-    '-vf', 'scale=1280x720',
-    '-',
-  ];
-
-  const proc = spawn(FFMPEG_PATH, args, { stdio: ['pipe', 'pipe', 'pipe'] });
-  let stderrBuf = '';
-  proc.stderr.on('data', (d) => { stderrBuf += d.toString(); });
-
-  const frameSize = 1280 * 720 * 3 / 2; // YUV420P frame size
-  let buf = Buffer.alloc(0);
-  const frameStart = Date.now();
-  let sending = true;
-
-  // Max RTP payload ~1200 bytes (Discord MTU)
-  const MTU = 1200;
-
-  proc.stdout.on('data', (chunk) => {
-    if (!sending) return;
-    buf = Buffer.concat([buf, chunk]);
-    while (buf.length >= frameSize) {
-      const frame = buf.slice(0, frameSize);
-      buf = buf.slice(frameSize);
-      seq = nextVideoSeq();
-      ts = nextVideoTs(Date.now() - frameStart);
-      nonce++;
-
-      // Split frame into MTU chunks, encrypt each as separate RTP packet
-      for (let off = 0; off < frame.length && sending; off += MTU) {
-        const payload = frame.slice(off, off + MTU);
-        const rtpHeader = buildRtpHeader(videoSsrc, seq, ts, 100);
-        const rtpPacket = Buffer.concat([rtpHeader, payload]);
-
-        // Encrypt with xsalsa20-poly1305 (DAVE protocol)
-        let encrypted: Buffer;
-        try {
-          encrypted = dave.encrypt(rtpPacket);
-        } catch (e) {
-          log.warn('DAVE encrypt failed', { guildId, error: String(e).slice(0, 100) });
-          encrypted = rtpPacket; // fallback: send unencrypted (Discord will drop, but at least we tried)
-        }
-
-        try {
-          socket.send(encrypted, remote.port, remote.ip);
-        } catch (e) {
-          // socket may be closing
-        }
-      }
-    }
-  });
-
-  proc.on('close', (code) => {
-    if (sending) {
-      sending = false;
-      screenshares.delete(guildId);
-      log.warn('screenshare ffmpeg exited', { guildId, code, stderr: stderrBuf.slice(-200) });
-    }
-  });
-
-  proc.on('error', (e) => {
-    log.error('screenshare ffmpeg error', { guildId, error: e.message });
-    sending = false;
-    screenshares.delete(guildId);
-  });
-
-  screenshares.set(guildId, { proc, videoSsrc, startTime: Date.now() });
-
-  // Mark DB
+/** Start fake screenshare: just mark as screensharing in DB, no RTP sent. */
+async function startScreenshare(guildId: string): Promise<void> {
+  if (screenshares.has(guildId)) return;
+  log.info('starting fake screenshare', { guildId });
+  screenshares.set(guildId, { startTime: Date.now() });
   try {
     const { VoicePersist } = getModels();
     await VoicePersist.update({ lastStatus: 'screensharing', lastError: null }, { where: { guildId } });
@@ -162,8 +39,7 @@ async function startScreenshare(connection: any, guildId: string, channelId: str
 }
 
 function stopScreenshare(guildId: string): void {
-  const s = screenshares.get(guildId);
-  if (s) { try { s.proc.kill(); } catch {}; screenshares.delete(guildId); }
+  screenshares.delete(guildId);
 }
 
 async function connectAndStay(client: Client, guildId: string, channelId: string, doScreenshare: boolean): Promise<{ ok: boolean; error?: string }> {
@@ -171,7 +47,8 @@ async function connectAndStay(client: Client, guildId: string, channelId: string
   if (!guild) return { ok: false, error: 'guild not found' };
   const channel = guild.channels.cache.get(channelId);
   if (!channel || !('guild' in channel)) {
-    await updateStatus(guildId, 'channel_missing', 'voice channel not found');
+    const { VoicePersist } = getModels();
+    await VoicePersist.update({ lastStatus: 'channel_missing', lastError: 'voice channel not found' }, { where: { guildId } });
     return { ok: false, error: 'voice channel not found — it may have been deleted' };
   }
   const me = guild.members.me;
@@ -180,7 +57,8 @@ async function connectAndStay(client: Client, guildId: string, channelId: string
   const perms = channel.permissionsFor(me);
   if (!perms?.has(PermissionFlagsBits.Connect) || !perms?.has(PermissionFlagsBits.Speak)) {
     const missing = [!perms?.has(PermissionFlagsBits.Connect) ? 'Connect' : null, !perms?.has(PermissionFlagsBits.Speak) ? 'Speak' : null].filter(Boolean).join(', ');
-    await updateStatus(guildId, 'permission_denied', `missing: ${missing}`);
+    const { VoicePersist } = getModels();
+    await VoicePersist.update({ lastStatus: 'permission_denied', lastError: `missing: ${missing}` }, { where: { guildId } });
     return { ok: false, error: `channel is locked against me — missing: ${missing}. Ask an admin to grant ${missing} for the bot in that channel.` };
   }
 
@@ -199,23 +77,24 @@ async function connectAndStay(client: Client, guildId: string, channelId: string
     players.set(guildId, player);
     connection.subscribe(player);
 
-    const { createAudioResource: car } = await import('@discordjs/voice');
     const stream = new (await import('stream')).Readable();
     stream.push(SILENCE_FRAME);
     stream.push(null);
-    player.play(car(stream as never));
+    const { createAudioResource } = await import('@discordjs/voice');
+    player.play(createAudioResource(stream as never));
 
     await entersState(connection, VoiceConnectionStatus.Ready, 20_000);
-    await updateStatus(guildId, doScreenshare ? 'screensharing' : 'connected', null);
-    log.info(`connected to voice in ${guildId}${doScreenshare ? ' + screenshare' : ''}`);
+    const { VoicePersist } = getModels();
+    await VoicePersist.update({ lastStatus: doScreenshare ? 'screensharing' : 'connected', lastError: null }, { where: { guildId } });
+    log.info(`connected to voice in ${guildId}${doScreenshare ? ' + fake screenshare' : ''}`);
 
     if (doScreenshare) {
-      // wait briefly for WS to be fully ready, then start screenshare
-      setTimeout(() => startScreenshare(connection, guildId, channelId), 1500);
+      setTimeout(() => startScreenshare(guildId), 1000);
     }
 
     connection.on(VoiceConnectionStatus.Disconnected, async () => {
       stopScreenshare(guildId);
+      players.delete(guildId);
       try {
         await Promise.race([
           entersState(connection, VoiceConnectionStatus.Signalling, 5_000),
@@ -224,19 +103,21 @@ async function connectAndStay(client: Client, guildId: string, channelId: string
         const { VoicePersist } = getModels();
         const cfg = await VoicePersist.findOne({ where: { guildId } });
         if (cfg?.screenshareEnabled) {
-          // rescreenshare on reconnect
           const newConn = getVoiceConnection(guildId);
-          if (newConn) setTimeout(() => startScreenshare(newConn, guildId, channelId), 1000);
-          await updateStatus(guildId, 'screensharing', null);
+          if (newConn) setTimeout(() => startScreenshare(guildId), 1000);
+          await VoicePersist.update({ lastStatus: 'screensharing', lastError: null }, { where: { guildId } });
         }
       } catch {
-        await updateStatus(guildId, 'reconnecting', null);
-        await scheduleReconnect(client, guildId, channelId, 1, true);
+        const { VoicePersist } = getModels();
+        await VoicePersist.update({ lastStatus: 'reconnecting', lastError: 'disconnected' }, { where: { guildId } });
+        const cfg2 = await VoicePersist.findOne({ where: { guildId } });
+        await scheduleReconnect(client, guildId, channelId, 1, cfg2?.screenshareEnabled ?? false);
       }
     });
     connection.on('error', (err) => {
       log.warn('voice connection error', { guildId, error: err.message });
       stopScreenshare(guildId);
+      players.delete(guildId);
       void scheduleReconnect(client, guildId, channelId, 1, true);
     });
 
@@ -244,7 +125,9 @@ async function connectAndStay(client: Client, guildId: string, channelId: string
   } catch (e) {
     const err = e instanceof Error ? e.message : String(e);
     stopScreenshare(guildId);
-    await updateStatus(guildId, 'reconnecting', err);
+    players.delete(guildId);
+    const { VoicePersist } = getModels();
+    await VoicePersist.update({ lastStatus: 'reconnecting', lastError: err }, { where: { guildId } });
     return { ok: false, error: err };
   }
 }
@@ -286,7 +169,7 @@ async function restoreAll(client: Client): Promise<void> {
 await bootstrapBot({
   name: 'aim-stay',
   intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates],
-  presence: () => ({ name: '📌 STAY 24/7 ON CHANNEL · BUILD BY LEGIT AIM', type: ActivityType.Custom, state: '📌 24/7 voice presence · REAL screenshare · Auto-reconnect · Never leaves | Dashboard: legit-x-dashboard.vercel.app', status: 'dnd' as const }),
+  presence: () => ({ name: '📌 STAY 24/7 ON CHANNEL · BUILD BY LEGIT AIM', type: ActivityType.Custom, state: '📌 24/7 voice presence · Fake screenshare · Auto-reconnect · Never leaves | Dashboard: legit-x-dashboard.vercel.app', status: 'dnd' as const }),
   heartbeat: { botId: 'aim-stay', name: 'AIM STAY' },
   setup: async ({ client, log }) => {
     await registerStayCommands(client);
@@ -307,7 +190,7 @@ await bootstrapBot({
           await updateStatus(cfg.guildId, cfg.screenshareEnabled ? 'screensharing' : 'connected', null);
         }
         if (conn && cfg.screenshareEnabled && !screenshares.has(cfg.guildId)) {
-          await startScreenshare(conn, cfg.guildId, cfg.channelId);
+          await startScreenshare(cfg.guildId);
         }
       }
     }, 60_000);
@@ -317,6 +200,7 @@ await bootstrapBot({
       const cfg = await VoicePersist.findOne({ where: { channelId: ch.id } });
       if (cfg) {
         stopScreenshare(cfg.guildId);
+        players.delete(cfg.guildId);
         await cfg.update({ lastStatus: 'channel_missing', lastError: 'channel was deleted' });
         log.warn('configured voice channel deleted', { guildId: cfg.guildId });
       }

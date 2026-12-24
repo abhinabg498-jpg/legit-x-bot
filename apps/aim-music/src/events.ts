@@ -1,6 +1,6 @@
-// language: TypeScript, bot: AIM MUSIC — DisTube player events + button controls
-import { Client, ActionRowBuilder, ButtonBuilder, ButtonStyle, TextChannel, Interaction } from 'discord.js';
-import { DisTube, Events, Queue } from 'distube';
+// language: TypeScript, bot: AIM MUSIC — DisTube player events + button controls + 24/7 voice persistence
+import { Client, ActionRowBuilder, ButtonBuilder, ButtonStyle, TextChannel, Interaction, Events as DiscordEvents } from 'discord.js';
+import { DisTube, Events as DisTubeEvents, Queue } from 'distube';
 import { getModels, brandEmbed, successEmbed, errorEmbed, createLogger } from '@legitx/shared';
 import { fmtDuration } from './queue.js';
 
@@ -8,7 +8,7 @@ const log = createLogger('music-events');
 
 export function registerMusicEvents(client: Client, dt: DisTube): void {
   // ---- now-playing announce ----
-  dt.on(Events.PLAY_SONG, async (queue, song) => {
+  dt.on(DisTubeEvents.PLAY_SONG, async (queue, song) => {
     const { MusicSettings } = getModels();
     const settings = await MusicSettings.findOne({ where: { guildId: queue.textChannel?.guildId ?? '' } });
     if (settings?.requestChannelId) {
@@ -36,18 +36,29 @@ export function registerMusicEvents(client: Client, dt: DisTube): void {
     }
   });
 
-  // ---- finish / empty ----
-  dt.on(Events.FINISH, async (queue: Queue) => {
-    // NEVER leave voice channel — stay 24/7 per user demand
-    const guildId = queue.textChannel?.guildId ?? '';
-    const q = dt.getQueue(guildId);
-    if (q && !q.playing) {
-      // keep connection alive even when nothing is playing
-      try { q.pause(false); } catch { /* keep connected */ }
+  // ---- finish / empty - NEVER leave voice channel (stay 24/7) ----
+  dt.on(DisTubeEvents.FINISH, async (queue: Queue) => {
+    // Do NOT leave voice — always stay connected in VC
+  });
+
+  // ---- voice persistence: auto-rejoin if kicked/disconnected ----
+  client.on(DiscordEvents.VoiceStateUpdate, async (oldState, newState) => {
+    if (newState.member?.id !== client.user?.id) return;
+    // if we were disconnected from a VC, try to rejoin after 5s
+    if (oldState.channelId && !newState.channelId) {
+      const guild = newState.guild;
+      setTimeout(async () => {
+        try {
+          const ch = guild.channels.cache.get(oldState.channelId);
+          if (ch && ch.isVoiceBased()) {
+            await dt.voices.join(ch as any);
+          }
+        } catch { /* rejoin will retry on next state change */ }
+      }, 5_000);
     }
   });
 
-  dt.on(Events.ERROR, (channel, err) => {
+  dt.on(DisTubeEvents.ERROR, (channel, err) => {
     log.error('distube error', { error: String(err) });
     if (channel && 'send' in channel) {
       (channel as unknown as TextChannel).send({ embeds: [errorEmbed(`Playback error: ${String(err).slice(0, 180)}`)] }).catch(() => null);
@@ -80,20 +91,3 @@ export function registerMusicEvents(client: Client, dt: DisTube): void {
 }
 
 // helper used by commands.ts
-
-// ---- voice persistence: auto-rejoin if kicked/disconnected ----
-client.on(Events.VoiceStateUpdate, async (oldState, newState) => {
-  if (newState.member?.id !== client.user?.id) return;
-  const queue = dt.getQueue(newState.guild.id);
-  if (!queue || !newState.channelId) return;
-  if (oldState.channelId && !newState.channelId && queue.connection) {
-    setTimeout(async () => {
-      try {
-        const ch = newState.guild.channels.cache.get(oldState.channelId);
-        if (ch && ch.isVoiceBased()) {
-          await queue.node.connect(ch as any);
-        }
-      } catch { /* rejoin will retry on next state change */ }
-    }, 5_000);
-  }
-});

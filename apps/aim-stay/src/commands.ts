@@ -183,7 +183,7 @@ export function registerStayCommands(client: Client): void {
         if (mode === 'on') {
           const conn = (await import('@discordjs/voice')).getVoiceConnection(guildId);
           if (conn) {
-            await startScreenshare(conn, guildId, cfg.channelId);
+            await startScreenshare(guildId);
             await VoicePersist.update({ lastStatus: 'screensharing', lastError: null }, { where: { guildId } });
           }
           await i.reply({ embeds: [successEmbed('🎥 Screenshare Enabled', `Screen sharing started in <#${cfg.channelId}>`)], ephemeral: true });

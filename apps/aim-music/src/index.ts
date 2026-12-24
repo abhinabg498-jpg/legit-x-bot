@@ -6,8 +6,6 @@ import { DisTube } from 'distube';
 import { YouTubePlugin } from '@distube/youtube';
 import { registerMusicCommands } from './commands.js';
 import { registerMusicEvents } from './events.js';
-// AI chat on the music bot too — every member talks to it by mentioning @AIM MUSIC
-import { registerTalksHandlers } from '@legitx/talks-handlers';
 
 export let distube: DisTube;
 
