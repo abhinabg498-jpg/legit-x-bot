@@ -17,11 +17,11 @@ export function registerMusicEvents(client: Client, lavalink: LavalinkManager): 
       if (!ch) return;
       const em = brandEmbed({
         title: '🎵 Now Playing',
-        description: `[${track.title}](${track.uri})`,
+        description: `[${track.info.title}](${track.info.uri})`,
         thumbnail: { url: (track as unknown as { artworkUrl?: string }).artworkUrl },
         fields: [
-          { name: 'Author', value: track.author ?? '—', inline: true },
-          { name: 'Duration', value: fmtDuration(track.duration), inline: true },
+          { name: 'Author', value: track.info.author ?? '—', inline: true },
+          { name: 'Duration', value: fmtDuration(track.info.duration), inline: true },
           { name: 'Requester', value: track.requester ? `<@${(track.requester as { id: string }).id}>` : '—', inline: true },
         ],
       });
@@ -44,7 +44,7 @@ export function registerMusicEvents(client: Client, lavalink: LavalinkManager): 
       if (settings?.autoplay && player.queue.tracks.length === 0 && player.queue.previous.length) {
         const last = player.queue.previous[player.queue.previous.length - 1];
         try {
-          const res = await lavalink.search(`https://www.youtube.com/watch?v=${last.identifier}`, { id: 'autoplay', username: 'AIM MUSIC' });
+          const res = await (lavalink as any).nodeManager?.getNode('main')?.search(`https://www.youtube.com/watch?v=${last.info?.identifier ?? ''}`, { id: 'autoplay', username: 'AIM MUSIC' });
           if (res && res.tracks.length) {
             player.queue.add(res.tracks[Math.floor(Math.random() * Math.min(5, res.tracks.length))]);
             await player.play({ paused: false });
@@ -60,14 +60,14 @@ export function registerMusicEvents(client: Client, lavalink: LavalinkManager): 
         // 24/7: recreate the player after a short delay
         setTimeout(() => {
           try {
-            const np = lavalink.createPlayer({ guildId: player.guildId });
+            const np = (lavalink as any).createPlayer({ guildId: player.guildId });
             void np.connect({ voiceChannelId: player.voiceChannelId, deafened: true });
           } catch (e) { log.warn('24/7 reconnect failed', { error: String(e) }); }
         }, 3000);
       }
     });
 
-    lavalink.on('playerEmpty', async (player) => {
+    lavalink.on('queueEnd', async (player) => {
       const { MusicSettings } = getModels();
       const settings = await MusicSettings.findOne({ where: { guildId: player.guildId } });
       if (!settings?.stay247) {
@@ -83,7 +83,7 @@ export function registerMusicEvents(client: Client, lavalink: LavalinkManager): 
   // interactive button controls
   client.on('interactionCreate', async (i) => {
     if (!i.isButton() || !i.customId.startsWith('music:')) return;
-    const p = lavalink.getManagementPlayer(i.guildId!);
+    const p = (lavalink as any).getPlayer(i.guildId!);
     if (!p) return void i.reply({ content: 'Nothing playing.', ephemeral: true });
     const action = i.customId.split(':')[1];
     if (action === 'pause') { await p.pause(!p.paused); await i.reply({ content: p.paused ? '⏸️ Paused' : '▶️ Resumed', ephemeral: true }); }
@@ -96,8 +96,8 @@ export function registerMusicEvents(client: Client, lavalink: LavalinkManager): 
     } else if (action === 'fav') {
       const { Favorite } = getModels();
       if (p.queue.current) {
-        await Favorite.create({ userId: i.user.id, guildId: i.guildId!, title: p.queue.current.title, uri: p.queue.current.uri });
-        await i.reply({ content: `❤️ Saved: ${p.queue.current.title}`, ephemeral: true });
+        await Favorite.create({ userId: i.user.id, guildId: i.guildId!, title: p.queue.current.info.title, uri: p.queue.current.uri });
+        await i.reply({ content: `❤️ Saved: ${p.queue.current.info.title}`, ephemeral: true });
       }
     }
   });

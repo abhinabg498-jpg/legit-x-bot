@@ -7,6 +7,7 @@
     "start": "tsx src/index.ts"
   },
   "dependencies": {
+    "@discordjs/voice": "^0.19.2",
     "@legitx/shared": "*",
     "discord.js": "^14.16.3"
   },

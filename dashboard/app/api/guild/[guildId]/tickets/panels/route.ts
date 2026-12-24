@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic';
+
 // language: TypeScript, dashboard — ticket panels API (builder + list)
 import { NextRequest, NextResponse } from 'next/server';
 import { guardApi, auditAction, jsonError } from '@/lib/api';
@@ -16,7 +18,7 @@ export async function GET(req: NextRequest, { params }: { params: { guildId: str
     ]);
     result.push({
       ...p.toJSON(),
-      categories: categories.map((c) => c.toJSON()),
+      categories: categories.map((c: any) => c.toJSON()),
       openTickets: openCount,
     });
   }

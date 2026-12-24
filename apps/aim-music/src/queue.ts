@@ -17,13 +17,13 @@ export class QueueManager {
       const queue = player.queue as unknown as { tracks: QueuedTrackMeta[] };
       const snapshot = {
         current: player.queue.current ? {
-          title: player.queue.current.title, uri: player.queue.current.uri,
-          identifier: player.queue.current.identifier ?? null,
-          durationMs: player.queue.current.duration, requester: player.queue.current.requester?.id ?? '',
+          title: player.queue.current.info.title, uri: player.queue.current.info.uri,
+          identifier: player.queue.current.info.identifier ?? null,
+          durationMs: player.queue.current.info.duration, requester: String((player.queue.current.requester as unknown as { id?: string })?.id ?? ''),
         } : null,
         upNext: (queue.tracks ?? []).slice(0, 100).map((t: unknown) => {
-          const tr = t as { title: string; uri: string; identifier?: string; duration: number; requester?: { id: string } };
-          return { title: tr.title, uri: tr.uri, identifier: tr.identifier ?? null, durationMs: tr.duration, requester: tr.requester?.id ?? '' };
+          const tr = t as { info: { title: string; uri: string; identifier?: string; duration: number }; requester?: { id?: string } };
+          return { title: tr.info.title, uri: tr.info.uri, identifier: tr.info.identifier ?? null, durationMs: tr.info.duration, requester: tr.requester?.id ?? '' };
         }),
         volume: player.volume,
         position: player.position,
@@ -50,7 +50,7 @@ export class QueueManager {
         try {
           const snap = JSON.parse(raw) as { current: QueuedTrackMeta | null; volume: number };
           if (!snap.current) continue;
-          const player = lavalink.createPlayer({ guildId: s.guildId });
+          const player = (lavalink as unknown as { createPlayer: (o: unknown) => Player }).createPlayer({ guildId: s.guildId });
           player.setVolume(snap.volume ?? s.defaultVolume ?? 60);
           // voice connection re-established lazily when someone plays
           log.info('queue snapshot restored', { guildId: s.guildId });

@@ -42,7 +42,7 @@ export function registerTalksHandlers(client: Client): void {
       }
 
       // typing indicator while thinking
-      await msg.channel.sendTyping().catch(() => null);
+      await (msg.channel as unknown as { sendTyping: () => Promise<void> }).sendTyping().catch(() => null);
 
       // --- language detection ---
       const lang = detectLanguage(text);

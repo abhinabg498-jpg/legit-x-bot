@@ -5,7 +5,7 @@ import { connectAndStay } from './index.js';
 
 const log = createLogger('stay-cmds');
 
-const adminOnly = (b: SlashCommandBuilder) => b.setDefaultMemberPermissions(PermissionFlagsBits.Administrator);
+const adminOnly = (b: any): any => b.setDefaultMemberPermissions(PermissionFlagsBits.Administrator);
 
 export function registerStayCommands(client: Client): void {
   const cmds = [

@@ -1,7 +1,7 @@
 // language: TypeScript, bot: SECURE AIM X — emoji commands
 import {
   SlashCommandBuilder, ChatInputCommandInteraction, PermissionFlagsBits,
-  ApplicationEmoji, ActionRowBuilder, ButtonBuilder, ButtonStyle,
+  ApplicationEmoji, GuildEmoji, Guild, Client, MessageReaction, User, ActionRowBuilder, ButtonBuilder, ButtonStyle,
 } from 'discord.js';
 import { getModels, successEmbed, errorEmbed, brandEmbed, BRAND } from '@legitx/shared';
 import type { Command } from './index.js';
@@ -18,7 +18,7 @@ function parseEmojiRef(ref: string): { name: string; id: string; animated: boole
 }
 
 /** Fetch a custom emoji as a buffer from any guild the bot shares. */
-async function fetchEmojiData(client: { guilds: { cache: Map<string, { emojis: { cache: Map<string, ApplicationEmoji> } }>; }; }, id: string): Promise<{ buffer: Buffer; name: string; animated: boolean } | null> {
+async function fetchEmojiData(client: Client, id: string): Promise<{ buffer: Buffer; name: string; animated: boolean } | null> {
   for (const [, guild] of client.guilds.cache) {
     const emoji = guild.emojis.cache.get(id);
     if (emoji) {
@@ -32,15 +32,15 @@ async function fetchEmojiData(client: { guilds: { cache: Map<string, { emojis: {
   return null;
 }
 
-async function createEmojiInGuild(guild: { emojis: { create: (opts: { attachment: Buffer; name: string }) => Promise<ApplicationEmoji> } }, buffer: Buffer, name: string, animated: boolean): Promise<ApplicationEmoji> {
+async function createEmojiInGuild(guild: Guild, buffer: Buffer, name: string, animated: boolean): Promise<GuildEmoji> {
   // Discord emoji names: 2-32 chars, alphanumeric + underscore
   const clean = name.replace(/[^\w]/g, '').slice(0, 32) || 'emoji';
-  return guild.emojis.create({ attachment: buffer, name: animated ? clean : clean });
+  return guild.emojis.create({ attachment: buffer, name: clean });
 }
 
 const emojiCmds: Command[] = [
   {
-    data: emojiPerms(new SlashCommandBuilder()
+    data: emojiPerms((new SlashCommandBuilder() as any)
       .setName('emoji')
       .setDescription('Emoji management')
       .addSubcommand((s) => s.setName('copy').setDescription('Copy an emoji from another server')
@@ -111,8 +111,9 @@ const emojiCmds: Command[] = [
           }
           // from message content
           if (msgId) {
-            const ch = interaction.options.getChannel('channel') ?? interaction.channel;
-            if (ch && ch.isTextBased()) {
+            const chOpt = interaction.options.getChannel('channel') ?? interaction.channel;
+            const ch = chOpt && 'isTextBased' in chOpt && chOpt.isTextBased() ? chOpt : null;
+            if (ch && 'messages' in ch) {
               const msg = await ch.messages.fetch(msgId).catch(() => null);
               if (msg) {
                 const matches = [...msg.content.matchAll(/<(a?):(\w+):(\d+)>/g)];
@@ -151,9 +152,9 @@ const emojiCmds: Command[] = [
           await confirmMsg.react('❌').catch(() => null);
 
           // wait for confirmation
-          const filter = (r: { emoji: { name: string }; users: { fetch: (id: string) => Promise<unknown> } }) =>
-            ['✅', '❌'].includes(r.emoji.name ?? '') && r.users.fetch(interaction.user.id).then(() => true).catch(() => false);
-          const collected = await confirmMsg.awaitReactions({ filter, max: 1, time: 60_000, dispose: true }).catch(() => null);
+          const filter = (r: MessageReaction, u: User) =>
+            ['✅', '❌'].includes(r.emoji.name ?? '') && r.users.cache.has(interaction.user.id);
+          const collected = await confirmMsg.awaitReactions({ filter: filter as never, max: 1, time: 60_000, dispose: true }).catch(() => null);
           const reaction = collected?.first();
           if (!reaction || reaction.emoji.name !== '✅') {
             return void interaction.editReply({ content: '❌ Mass copy cancelled.', embeds: [] });
@@ -210,7 +211,7 @@ const emojiCmds: Command[] = [
           const emoji = parsed ? guild.emojis.cache.get(parsed.id) : guild.emojis.cache.find((e) => e.name === ref.replace(/:/g, ''));
           if (!emoji) return void interaction.reply({ embeds: [errorEmbed('Not Found')], ephemeral: true });
           const old = emoji.name;
-          await emoji.edit({ name: newName }, `renamed by ${interaction.user.tag}`);
+          await emoji.edit({ name: newName } as never);
           await interaction.reply({ embeds: [successEmbed('✏️ Emoji Renamed', `\`:${old}:\` → \`:${newName}:\``)], ephemeral: true });
           break;
         }

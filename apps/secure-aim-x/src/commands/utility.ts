@@ -96,14 +96,15 @@ export const utilityCommands: Command[] = [
     execute: async (interaction) => {
       const ch = interaction.options.getChannel('channel') ?? interaction.channel;
       if (!ch) return;
+      const chInfo = ch as unknown as { name: string; id: string; type: never; createdTimestamp: number; rawPosition: number; topic?: string };
       await interaction.reply({ embeds: [brandEmbed({
-        title: `#${ch.name}`,
+        title: `#${chInfo.name}`,
         fields: [
-          { name: 'ID', value: ch.id, inline: true },
-          { name: 'Type', value: ChannelType[ch.type] ?? String(ch.type), inline: true },
-          { name: 'Created', value: `<t:${Math.floor(ch.createdTimestamp / 1000)}:R>`, inline: true },
-          { name: 'Position', value: String(ch.rawPosition), inline: true },
-          ...('topic' in ch && (ch as { topic?: string }).topic ? [{ name: 'Topic', value: ((ch as { topic?: string }).topic ?? '').slice(0, 500) }] : []),
+          { name: 'ID', value: chInfo.id, inline: true },
+          { name: 'Type', value: String(chInfo.type), inline: true },
+          { name: 'Created', value: `<t:${Math.floor(chInfo.createdTimestamp / 1000)}:R>`, inline: true },
+          { name: 'Position', value: String(chInfo.rawPosition), inline: true },
+          ...(chInfo.topic ? [{ name: 'Topic', value: chInfo.topic.slice(0, 500) }] : []),
         ],
       })] });
     },

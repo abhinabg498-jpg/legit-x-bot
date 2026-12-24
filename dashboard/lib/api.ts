@@ -47,7 +47,7 @@ export async function guardApi<T = Record<string, unknown>>(
       return { ok: false, response: NextResponse.json({ error: 'No access to this guild' }, { status: 403 }) };
     }
   }
-  return { ok: true, session: { discordId: session.discordId!, username: session.username ?? 'unknown', accessToken: session.accessToken }, body: opts.body };
+  return { ok: true, session: { discordId: session.discordId!, username: session.username ?? 'unknown', accessToken: session.accessToken }, body: opts.body as never };
 }
 
 /** Audit a dashboard action. */

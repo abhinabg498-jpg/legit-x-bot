@@ -1,6 +1,7 @@
 // language: TypeScript, dashboard — security center (module toggles, functional)
 'use client';
-import { useEffect, useState, useParams } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { useParams } from 'next/navigation';
 
 interface Cfg { antinukeEnabled: boolean; antiraidEnabled: boolean; antispamEnabled: boolean; notificationConfig: Record<string, unknown>; }
 

@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic';
+
 // language: TypeScript, dashboard — emoji automation API
 // NOTE: API keys never exposed. Emoji automation config is guild-scoped.
 import { NextRequest, NextResponse } from 'next/server';
@@ -10,7 +12,7 @@ export async function GET(req: NextRequest, { params }: { params: { guildId: str
   const { EmojiAutomation } = getModels();
   const rules = await EmojiAutomation.findAll({ where: { guildId: params.guildId } });
   return NextResponse.json({
-    rules: rules.map((r) => ({
+    rules: rules.map((r: any) => ({
       id: r.id, userId: r.userId, emoji1: r.emoji1, emoji2: r.emoji2, emoji3: r.emoji3,
       enabled: r.enabled, cooldownSec: r.cooldownSec,
     })),

@@ -101,7 +101,7 @@ export async function isActorProtected(guild: Guild, actorId: string | null): Pr
   try {
     const member = await guild.members.fetch(actorId).catch(() => null);
     if (!member) return false;
-    const roles = await WhitelistedRole.findAll({ where: { guildId: guild.id } });
+    const roles: any[] = await (WhitelistedRole as any).findAll({ where: { guildId: guild.id } });
     if (roles.some((r) => member.roles.cache.has(r.roleId))) return true;
   } catch { /* member left — treat as unprotected */ }
   return false;

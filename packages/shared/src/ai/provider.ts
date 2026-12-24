@@ -96,10 +96,11 @@ export class AiProvider {
 
   private async logUsage(ok: boolean, r: AiResult | null, err: string | null) {
     try {
-      const { AiUsage } = getModels();
+      const { model } = await import('../db/models/index.js');
+      const AiUsage = model('AiUsage');
       await AiUsage.create({
         guildId: this.guildId, bot: this.botName, model: this.cfg.model,
-        promptTokens: r?.promptTokens ?? null, completionTokens: r?.completionTokens ?? null,
+        promptTokens: r?.promptTokens ?? 0, completionTokens: r?.completionTokens ?? 0,
         ok, error: err,
       });
     } catch { /* usage logging must never break the request path */ }
@@ -112,7 +113,8 @@ function hostOf(url: string): string {
 
 /** Load per-guild (or global) AI config from DB and decrypt keys. */
 export async function loadAiConfig(guildId: string | null, fallback = true): Promise<AiProviderConfig | null> {
-  const { AiConfig } = getModels();
+  const { model: getModelByName } = await import('../db/models/index.js');
+  const AiConfig = getModelByName('AiConfig');
   const { decryptSecret } = await import('../crypto.js');
   const { optionalEnv } = await import('../config.js');
   let row = guildId ? await AiConfig.findOne({ where: { guildId } }) : null;

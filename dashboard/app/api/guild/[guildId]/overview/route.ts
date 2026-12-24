@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic';
+
 // language: TypeScript, dashboard — guild overview (real data)
 import { NextResponse } from 'next/server';
 import { guardApi, jsonError } from '@/lib/api';
@@ -44,11 +46,11 @@ export async function GET(req: Request) {
       events24h: events24, incidents7d: incidentsWeek, openIncidents,
       openTickets, moderationActions: recentMods.length, aiCalls7d: aiCalls,
     },
-    recentEvents: recentEvents.map((e) => ({
+    recentEvents: recentEvents.map((e: any) => ({
       id: e.id, type: e.event, severity: e.severity, actor: e.actorId,
       risk: e.riskScore, action: e.actionTaken, at: e.createdAt,
     })),
-    recentModActions: recentMods.map((m) => ({
+    recentModActions: recentMods.map((m: any) => ({
       id: m.id, action: m.action, user: m.userTag ?? m.userId, mod: m.moderatorId,
       reason: m.reason, at: m.createdAt,
     })),

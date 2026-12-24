@@ -1,10 +1,18 @@
 // language: TypeScript, dashboard — login page
 import { redirect } from 'next/navigation';
-import { getSession } from '@/lib/session';
+
+export const dynamic = 'force-dynamic';
 
 export default async function Login() {
-  const session = await getSession();
-  if (session.isLoggedIn) redirect('/dashboard/servers');
+  // session check happens at request time; a missing session secret on a
+  // cold preview just means "not logged in"
+  let loggedIn = false;
+  try {
+    const { getSession } = await import('@/lib/session');
+    const session = await getSession();
+    loggedIn = !!session.isLoggedIn;
+  } catch { /* no env configured yet */ }
+  if (loggedIn) redirect('/dashboard/servers');
 
   return (
     <div className="min-h-screen flex items-center justify-center">

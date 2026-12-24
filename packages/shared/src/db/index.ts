@@ -1,7 +1,7 @@
 // language: TypeScript, package: @legitx/shared
 // Sequelize Postgres connection with pooling + neon ssl.
 import { Sequelize } from 'sequelize';
-import { getDatabaseUrl } from './config.js';
+import { getDatabaseUrl } from '../config.js';
 
 let seq: Sequelize | null = null;
 

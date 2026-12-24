@@ -8,7 +8,7 @@ import { getModels, successEmbed, errorEmbed, brandEmbed, BRAND } from '@legitx/
 import type { Command } from './index.js';
 import { buildPanelMessage, generateTranscript, sendTicketWelcome } from '../modules/tickets/engine.js';
 
-const manageGuild = (b: SlashCommandBuilder) => b.setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild);
+const manageGuild = (b: any): any => b.setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild);
 
 const ticketCmds: Command[] = [
   {

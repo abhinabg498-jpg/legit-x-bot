@@ -1,6 +1,6 @@
 // language: TypeScript, bot: SECURE AIM X — logging module
 // Message edit/delete, member join/leave, voice, role, channel logs.
-import { Client, Events, Message, PartialMessage, VoiceState, Role, GuildChannel, EmbedBuilder, TextChannel } from 'discord.js';
+import { Client, Events, DMChannel, NonThreadGuildBasedChannel, Guild, GuildMember, Role, GuildEmoji, Sticker, TextChannel, EmbedBuilder, Message, PartialMessage, VoiceState, PartialGuildMember } from 'discord.js';
 import { createLogger, getModels, brandEmbed, BRAND } from '@legitx/shared';
 
 const log = createLogger('logging');
@@ -67,7 +67,7 @@ export function registerLogging(client: Client): void {
       title: '📥 Member Joined',
       description: `${member.user.tag} (${member.id})\nAccount created: <t:${Math.floor(member.user.createdTimestamp / 1000)}:R>`,
       color: BRAND.success,
-      thumbnail: member.user.displayAvatarURL(),
+      thumbnail: { url: member.user.displayAvatarURL() },
     }));
   });
   client.on(Events.GuildMemberRemove, async (member) => {
@@ -76,7 +76,7 @@ export function registerLogging(client: Client): void {
       title: '📤 Member Left',
       description: `${member.user.tag} (${member.id})\nJoined: <t:${Math.floor((member.joinedTimestamp ?? Date.now()) / 1000)}:R>`,
       color: BRAND.warning,
-      thumbnail: member.user.displayAvatarURL(),
+      thumbnail: { url: member.user.displayAvatarURL() },
     }));
   });
 
@@ -114,20 +114,23 @@ export function registerLogging(client: Client): void {
   });
 
   // channel changes
-  client.on(Events.ChannelUpdate, async (oldC: GuildChannel, newC: GuildChannel) => {
-    if (!newC.guild) return;
+  client.on(Events.ChannelUpdate, async (oldC: DMChannel | NonThreadGuildBasedChannel, newC: DMChannel | NonThreadGuildBasedChannel) => {
+    const og = (oldC as unknown as { guild?: Guild }).guild;
+    const ng = (newC as unknown as { guild?: Guild }).guild;
+    if (!ng) return;
+    const o = oldC as unknown as { name?: string; rawPosition?: number; topic?: string };
+    const n = newC as unknown as { name?: string; rawPosition?: number; topic?: string };
     const changes: string[] = [];
-    if (oldC.name !== newC.name) changes.push(`Name: **${oldC.name}** → **${newC.name}**`);
-    if (oldC.rawPosition !== newC.rawPosition) changes.push('Position changed');
-    if ('topic' in oldC && 'topic' in newC && (oldC as { topic?: string }).topic !== (newC as { topic?: string }).topic) {
-      changes.push('Topic changed');
-    }
+    if (o.name !== n.name) changes.push(`Name: **${o.name}** → **${n.name}**`);
+    if (o.rawPosition !== n.rawPosition) changes.push('Position changed');
+    if (o.topic !== n.topic) changes.push('Topic changed');
     if (!changes.length) return;
-    await sendLog(client, newC.guild.id, 'channels', brandEmbed({
+    await sendLog(client, ng.id, 'channels', brandEmbed({
       title: '📢 Channel Updated',
       description: `<#${newC.id}>\n${changes.join('\n')}`,
       color: BRAND.info,
     }));
+    void og;
   });
 
   log.info('logging module registered');

@@ -2,7 +2,7 @@
 // Full ticket lifecycle: create, close, reopen, delete, claim, transfer,
 // transcripts, feedback, stats. DB-backed; dashboard + commands share it.
 import {
-  Client, Guild, TextChannel, PermissionFlagsBits, OverwriteType,
+  Client, Guild, TextChannel, Events, PermissionFlagsBits, OverwriteType,
   ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder,
   EmbedBuilder, ChannelType, ModalBuilder, TextInputBuilder, TextInputStyle,
   ButtonInteraction, StringSelectMenuInteraction, Message, User,
@@ -52,12 +52,10 @@ export function buildPanelMessage(panel: { title?: string; description?: string 
   } else {
     // Up to 5 buttons, one per category (max 5 per row, 5 rows = 25)
     for (let i = 0; i < Math.min(categories.length, 25); i += 5) {
-      const row = new ButtonBuilder();
+      const row = new ActionRowBuilder<ButtonBuilder>();
       for (const c of categories.slice(i, i + 5)) {
-        const style = ({
-          Primary: ButtonStyle.Primary, Secondary: ButtonStyle.Secondary,
-          Success: ButtonStyle.Success, Danger: ButtonStyle.Danger,
-        } as const)[(panel.buttonStyle ?? 'Primary') as keyof typeof ButtonStyle] ?? ButtonStyle.Primary;
+        const styleMap: Record<string, ButtonStyle> = { Primary: ButtonStyle.Primary, Secondary: ButtonStyle.Secondary, Success: ButtonStyle.Success, Danger: ButtonStyle.Danger };
+        const style = styleMap[panel.buttonStyle ?? 'Primary'] ?? ButtonStyle.Primary;
         const b = new ButtonBuilder()
           .setCustomId(ticketCustomId(0, c.id, 'create'))
           .setLabel(c.label.slice(0, 80))
@@ -72,7 +70,7 @@ export function buildPanelMessage(panel: { title?: string; description?: string 
         }
         row.addComponents(b);
       }
-      components.push(new ActionRowBuilder<ButtonBuilder>().addComponents(row) as never);
+      components.push(row as never);
     }
   }
   return { embeds: [embed], components };
@@ -86,7 +84,7 @@ export async function createTicketChannel(
   const { Ticket } = getModels();
   // enforce max open per user
   const open = await Ticket.count({ where: { guildId: guild.id, userId, status: 'open' } });
-  if (open >= (panel as { maxOpenPerUser?: number }).maxOpenPerUser ?? 1) {
+  if (open >= ((panel as { maxOpenPerUser?: number }).maxOpenPerUser ?? 1)) {
     return { channelId: '', existing: false }; // caller signals limit reached
   }
   const me = guild.members.me;
@@ -193,7 +191,7 @@ ${body}
 async function handlePanelInteraction(interaction: ButtonInteraction | StringSelectMenuInteraction): Promise<void> {
   const parsed = parseTicketCustomId(interaction.customId);
   if (!parsed || !interaction.guild) return;
-  const { TicketPanel, TicketCategory, Ticket } = getModels();
+  const { TicketPanel, TicketCategory } = getModels();
 
   let panelId = parsed.panelId;
   if (panelId === 0) {
@@ -214,7 +212,8 @@ async function handlePanelInteraction(interaction: ButtonInteraction | StringSel
 }
 
 async function openTicketFromPanel(interaction: ButtonInteraction | StringSelectMenuInteraction, panelId: number, categoryId: number | null): Promise<void> {
-  const { TicketPanel, TicketCategory, Ticket } = getModels();
+  const { TicketPanel, TicketCategory } = getModels();
+  const Ticket = getModels().Ticket;
   const panel = await TicketPanel.findByPk(panelId);
   if (!panel || !interaction.guild) return void interaction.reply({ content: '⚠️ Panel not found.', ephemeral: true });
 
@@ -250,7 +249,6 @@ async function openTicketFromPanel(interaction: ButtonInteraction | StringSelect
   }
   const channel = interaction.guild.channels.cache.get(result.channelId) as TextChannel;
   await sendTicketWelcome(channel, { userId: interaction.user.id, subject: null }, panel as never, category?.label ?? null);
-  const { Ticket } = getModels();
   const t = await Ticket.findOne({ where: { channelId: channel.id } });
   if (t) await t.update({ categoryId: category?.id ?? null, panelId });
   await interaction.editReply({ content: `✅ Ticket created: <#${channel.id}>` });
@@ -359,7 +357,7 @@ export async function registerTicketHandlers(client: Client): Promise<void> {
         const { TicketPanel, TicketCategory, Ticket } = getModels();
         const panel = await TicketPanel.findByPk(parsed.panelId);
         const category = parsed.categoryId ? await TicketCategory.findByPk(parsed.categoryId) : null;
-        const answers = interaction.fields.fields.map((f) => ({ label: f.component.label, value: f.value }));
+        const answers = (interaction.fields.fields as unknown as { components: { customId: string; label?: string; value: string }[] }[]).map((f) => ({ label: f.components[0]?.label ?? f.components[0]?.customId ?? 'field', value: f.components[0]?.value ?? '' }));
         const subject = answers[0]?.value.slice(0, 200) ?? null;
         await interaction.deferReply({ ephemeral: true });
         const result = await createTicketChannel(interaction.guild, interaction.user.id, (panel ?? {}) as never, (category ?? null) as never, subject);
@@ -375,9 +373,10 @@ export async function registerTicketHandlers(client: Client): Promise<void> {
     } catch (e) {
       log.error('ticket interaction error', { error: e instanceof Error ? e.stack : String(e) });
       const reply = { content: '⚠️ Something went wrong handling this ticket action.', ephemeral: true } as const;
+      const ix = interaction as unknown as { deferred?: boolean; replied?: boolean; followUp: (o: unknown) => Promise<unknown>; editReply: (o: unknown) => Promise<unknown>; reply: (o: unknown) => Promise<unknown> };
       try {
-        if (interaction.deferred || interaction.replied) await (interaction.replied ? interaction.followUp(reply) : interaction.editReply(reply));
-        else await interaction.reply(reply);
+        if (ix.deferred || ix.replied) await (ix.replied ? ix.followUp(reply) : ix.editReply(reply));
+        else await ix.reply(reply);
       } catch { /* interaction expired */ }
     }
   });

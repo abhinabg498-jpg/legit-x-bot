@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic';
+
 // language: TypeScript, dashboard — logout
 import { NextResponse } from 'next/server';
 import { getSession } from '@/lib/session';

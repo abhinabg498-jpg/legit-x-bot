@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic';
+
 // language: TypeScript, dashboard — trusted users/bots/roles API
 import { NextRequest, NextResponse } from 'next/server';
 import { guardApi, auditAction, jsonError } from '@/lib/api';
@@ -13,9 +15,9 @@ export async function GET(req: NextRequest, { params }: { params: { guildId: str
     WhitelistedRole.findAll({ where: { guildId: params.guildId } }),
   ]);
   return NextResponse.json({
-    users: users.map((u) => ({ userId: u.userId, addedBy: u.addedBy, note: u.note, at: u.createdAt })),
-    bots: bots.map((b) => ({ botId: b.botId, addedBy: b.addedBy, at: b.createdAt })),
-    roles: roles.map((r) => ({ roleId: r.roleId, addedBy: r.addedBy, at: r.createdAt })),
+    users: users.map((u: any) => ({ userId: u.userId, addedBy: u.addedBy, note: u.note, at: u.createdAt })),
+    bots: bots.map((b: any) => ({ botId: b.botId, addedBy: b.addedBy, at: b.createdAt })),
+    roles: roles.map((r: any) => ({ roleId: r.roleId, addedBy: r.addedBy, at: r.createdAt })),
   });
 }
 

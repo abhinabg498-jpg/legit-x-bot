@@ -1,6 +1,7 @@
 // language: TypeScript, dashboard — AI configuration (keys write-only, never returned)
 'use client';
-import { useEffect, useState, useParams } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { useParams } from 'next/navigation';
 
 interface AiCfg {
   configured: boolean; baseUrl?: string; model?: string; hasApiKey?: boolean; apiKeyPreview?: string | null;

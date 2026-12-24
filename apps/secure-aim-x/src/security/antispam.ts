@@ -43,6 +43,7 @@ export function registerAntiSpam(client: Client): void {
   client.on(Events.MessageCreate, async (msg: Message) => {
     try {
       if (!msg.guild || !msg.member || msg.author?.bot) return;
+      if (!('bulkDelete' in msg.channel)) return;
       const { GuildConfig, SecurityEvent } = getModels();
       const cfgRow = await GuildConfig.findOne({ where: { guildId: msg.guild.id } });
       if (!cfgRow?.antispamEnabled) return;

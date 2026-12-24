@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic';
+
 // language: TypeScript, dashboard — auth: start OAuth
 import { NextResponse } from 'next/server';
 import crypto from 'node:crypto';

@@ -6,7 +6,7 @@ import { DEFAULT_THRESHOLDS, isActorProtected, enforce, type Punishment } from '
 import { lockdown, unlockdown, isLockdownActive } from '../security/lockdown.js';
 import { analyzeEvents, generateSecurityReport } from '../security/ai.js';
 
-const adminOnly = (b: SlashCommandBuilder) => b.setDefaultMemberPermissions(PermissionFlagsBits.Administrator);
+const adminOnly = (b: any): any => b.setDefaultMemberPermissions(PermissionFlagsBits.Administrator);
 
 const securityCommands: Command[] = [
   // ---------- /security ----------
@@ -92,7 +92,7 @@ const securityCommands: Command[] = [
           const openIncidents = await SecurityIncident.count({ where: { guildId: guild.id, status: 'open' } });
           // simple heuristics
           const issues: string[] = [];
-          if (!guild.verificationLevel || guild.verificationLevel === 0) issues.push('Verification level is **None** — raise it to slow raiders.');
+          if ((guild.verificationLevel as number) === 0) issues.push('Verification level is **None** — raise it to slow raiders.');
           if (guild.members.cache.filter((m) => m.user.bot).size > guild.memberCount * 0.3) issues.push('High bot ratio — audit bot permissions.');
           const adminRoles = guild.roles.cache.filter((r) => r.permissions.has(PermissionFlagsBits.Administrator) && !r.managed && r.members.size > 5);
           if (adminRoles.size > 0) issues.push(`${adminRoles.size} role(s) with Administrator have >5 members: ${adminRoles.map((r) => r.name).join(', ')}`);

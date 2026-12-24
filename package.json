@@ -2,6 +2,7 @@
   "name": "legit-x-monorepo",
   "private": true,
   "version": "1.0.0",
+  "type": "module",
   "workspaces": [
     "packages/shared",
     "apps/secure-aim-x",
@@ -27,6 +28,6 @@
     "start:dashboard": "npm run start --workspace dashboard",
     "start:all": "node scripts/start-all.mjs",
     "deploy:commands": "node scripts/deploy-commands.mjs",
-    "test": "node --test tests/"
+    "test": "tsx --test tests/*.test.ts"
   }
 }

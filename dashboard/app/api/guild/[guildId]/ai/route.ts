@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic';
+
 // language: TypeScript, dashboard — AI configuration API
 // SECURITY: API keys are write-only. GET never returns them — only
 // masked previews. Keys stored encrypted (AES-256-GCM) at rest.

@@ -46,7 +46,7 @@ async function connectAndStay(client: Client, guildId: string, channelId: string
   try {
     const connection = joinVoiceChannel({
       guildId, channelId,
-      adapterCreator: (channel as { guild: { voiceAdapterCreator: never } }).guild.voiceAdapterCreator,
+      adapterCreator: (channel as unknown as { guild: { voiceAdapterCreator: never } }).guild.voiceAdapterCreator,
       selfDeaf: true, selfMute: false,
     });
 
@@ -57,7 +57,7 @@ async function connectAndStay(client: Client, guildId: string, channelId: string
     // play silence to hold the connection
     const resource = createAudioResource(new (await import('stream')).Readable({ read() {} } as never));
     player.play(resource);
-    if (!player.playing) {
+    if (!(player.state.status === AudioPlayerStatus.Playing)) {
       // fallback: play a generated silence buffer
       const { createAudioResource: car } = await import('@discordjs/voice');
       const stream = new (await import('stream')).Readable();

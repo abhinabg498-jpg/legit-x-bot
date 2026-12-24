@@ -89,7 +89,7 @@ export function registerAutoMod(client: Client): void {
         targetType: 'message', targetId: msg.id,
         details: { detail, channel: msg.channelId }, riskScore: 55, actionTaken: 'message_deleted',
       });
-      await msg.channel.send(`🛡️ ${msg.author}, your message was removed (${violation}).`).then((m) => setTimeout(() => m.delete().catch(() => null), 5000)).catch(() => null);
+      await (msg.channel as import('discord.js').TextChannel).send(`🛡️ ${msg.author}, your message was removed (${violation}).`).then((m) => setTimeout(() => m.delete().catch(() => null), 5000)).catch(() => null);
     } catch (e) {
       log.warn('automod error', { error: String(e) });
     }

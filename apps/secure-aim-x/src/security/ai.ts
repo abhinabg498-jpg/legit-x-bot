@@ -28,7 +28,7 @@ export async function analyzeEvents(client: Client, guildId: string, eventIds?: 
   });
   if (!events.length) return null;
 
-  const data = events.map((e) => ({
+  const data = events.map((e: any) => ({
     type: e.event, severity: e.severity, actor: e.actorId,
     riskScore: e.riskScore, action: e.actionTaken,
     time: e.createdAt, details: e.details,
@@ -80,7 +80,7 @@ export async function generateSecurityReport(client: Client, guildId: string): P
   const provider = new AiProvider({ ...cfg, temperature: 0.4 }, 'secure-aim-x', guildId);
   const result = await provider.chat([
     { role: 'system', content: securitySystemPrompt() },
-    { role: 'user', content: `Write a concise security report (markdown, max 300 words) for a Discord guild.\nTotal events (all time): ${events}\nIncidents last 7 days: ${incidents}\nRecent incidents: ${JSON.stringify(recentIncidents.map((i) => ({ kind: i.kind, severity: i.severity, summary: i.summary, when: i.createdAt })))}` },
+    { role: 'user', content: `Write a concise security report (markdown, max 300 words) for a Discord guild.\nTotal events (all time): ${events}\nIncidents last 7 days: ${incidents}\nRecent incidents: ${JSON.stringify(recentIncidents.map((i: any) => ({ kind: i.kind, severity: i.severity, summary: i.summary, when: i.createdAt })))}` },
   ], { maxTokens: 600 });
   return result.ok ? result.content : null;
 }

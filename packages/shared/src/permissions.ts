@@ -1,29 +1,37 @@
 // language: TypeScript, package: @legitx/shared
 // Discord permission utilities shared by bots and the dashboard API.
-import { PermissionsBitField, GuildMember } from 'discord.js';
+// discord.js is imported lazily — the dashboard stubs discord.js and must
+// not crash on module load (it only uses DANGEROUS_PERMISSIONS metadata).
 
-export const ADMIN = PermissionsBitField.Flags.Administrator;
+export const ADMIN = 1n << 3n; // Administrator bit
 
-export function isAdmin(member: GuildMember): boolean {
+type MemberLike = {
+  id: string;
+  permissions: { has: (p: bigint | string) => boolean };
+  guild?: { ownerId: string };
+  roles?: { cache: { has: (id: string) => boolean } };
+};
+
+export function isAdmin(member: MemberLike): boolean {
   return member.permissions.has(ADMIN);
 }
 
 /** Dashboard/server-level authorization: owner OR administrator OR has a configured manager role. */
-export function canManageGuild(member: GuildMember, managerRoleIds: string[] = []): boolean {
-  if (member.id === member.guild.ownerId) return true;
+export function canManageGuild(member: MemberLike, managerRoleIds: string[] = []): boolean {
+  if (member.guild && member.id === member.guild.ownerId) return true;
   if (member.permissions.has(ADMIN)) return true;
-  return managerRoleIds.some((r) => member.roles.cache.has(r));
+  return managerRoleIds.some((r) => member.roles?.cache.has(r));
 }
 
-/** Permission bit names → flags map for config UIs. */
+/** Permission bit names → flags map for config UIs (stable Discord values). */
 export const DANGEROUS_PERMISSIONS: Record<string, bigint> = {
-  Administrator: PermissionsBitField.Flags.Administrator,
-  ManageGuild: PermissionsBitField.Flags.ManageGuild,
-  ManageRoles: PermissionsBitField.Flags.ManageRoles,
-  ManageChannels: PermissionsBitField.Flags.ManageChannels,
-  ManageWebhooks: PermissionsBitField.Flags.ManageWebhooks,
-  ManageMessages: PermissionsBitField.Flags.ManageMessages,
-  KickMembers: PermissionsBitField.Flags.KickMembers,
-  BanMembers: PermissionsBitField.Flags.BanMembers,
-  MentionEveryone: PermissionsBitField.Flags.MentionEveryone,
+  Administrator: 1n << 3n,
+  ManageGuild: 1n << 5n,
+  ManageRoles: 1n << 28n,
+  ManageChannels: 1n << 4n,
+  ManageWebhooks: 1n << 29n,
+  ManageMessages: 1n << 13n,
+  KickMembers: 1n << 1n,
+  BanMembers: 1n << 2n,
+  MentionEveryone: 1n << 17n,
 };

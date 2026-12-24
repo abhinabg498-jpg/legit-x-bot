@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic';
+
 // language: TypeScript, dashboard — security config API (antinuke/antiraid/antispam/logging/notifications)
 import { NextRequest, NextResponse } from 'next/server';
 import { guardApi, auditAction, jsonError } from '@/lib/api';

@@ -33,6 +33,8 @@ type RedisLike = {
   del(k: string): Promise<unknown>;
   incr(key: string): Promise<number>;
   expire(key: string, s: number): Promise<unknown>;
+  on(ev: string, fn: (...args: unknown[]) => void): unknown;
+  ping(): Promise<string>;
 };
 
 let backend: MemoryBackend | RedisLike | null = null;
@@ -43,7 +45,8 @@ export async function getCache(): Promise<MemoryBackend | RedisLike> {
   const url = optionalEnv.redisUrl();
   if (url) {
     try {
-      const { default: Redis } = await import('ioredis');
+      const mod = await import('ioredis') as unknown as { default: new (url: string, opts?: Record<string, unknown>) => RedisLike };
+      const Redis = mod.default;
       const client = new Redis(url, { maxRetriesPerRequest: 2, lazyConnect: false });
       client.on('error', () => { /* logged by caller; fall back silently per-op */ });
       await client.ping();

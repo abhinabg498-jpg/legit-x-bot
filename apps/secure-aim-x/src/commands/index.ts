@@ -13,7 +13,7 @@ import { utilityCommands } from './utility.js';
 const log = createLogger('commands');
 
 export interface Command {
-  data: unknown; // SlashCommandBuilder — typed loosely to avoid builder generics in registry
+  data: any; // SlashCommandBuilder or subcommand-only builder — typed loosely to avoid builder generics
   execute: (interaction: ChatInputCommandInteraction) => Promise<void>;
 }
 

@@ -1,6 +1,6 @@
 // language: TypeScript, bot: SECURE AIM X — security event listeners
 // Bridges raw Discord gateway events into the antinuke engine + logging.
-import { Client, Events, GuildChannel, Role, Webhook, Emoji, Sticker, GuildMember, User, Guild } from 'discord.js';
+import { Client, Events, DMChannel, NonThreadGuildBasedChannel, Role, GuildEmoji, Sticker, GuildMember, Guild } from 'discord.js';
 import { createLogger, getModels } from '@legitx/shared';
 import { MONITORED_EVENTS, isActorProtected, enforce, recordEvent, findExecutor, isAdminGrant, DEFAULT_THRESHOLDS, Punishment } from './antinuke.js';
 
@@ -113,32 +113,35 @@ export async function registerSecurityListeners(client: Client): Promise<void> {
   const ctx: Ctx = { client };
 
   // ---- channel events ----
-  client.on(Events.ChannelDelete, async (channel: GuildChannel) => {
-    if (!channel.guild) return;
-    await handleMonitored(client, channel.guild, 'channel_delete', channel.id, { name: channel.name });
+  client.on(Events.ChannelDelete, async (channel: DMChannel | NonThreadGuildBasedChannel) => {
+    const g = (channel as unknown as { guild?: Guild }).guild;
+    if (!g) return;
+    await handleMonitored(client, g, 'channel_delete', channel.id, { name: (channel as unknown as { name?: string }).name });
   });
-  client.on(Events.ChannelCreate, async (channel: GuildChannel) => {
-    if (!channel.guild) return;
-    await handleMonitored(client, channel.guild, 'channel_create', channel.id, { name: channel.name });
+  client.on(Events.ChannelCreate, async (channel: DMChannel | NonThreadGuildBasedChannel) => {
+    const g = (channel as unknown as { guild?: Guild }).guild;
+    if (!g) return;
+    await handleMonitored(client, g, 'channel_create', channel.id, { name: (channel as unknown as { name?: string }).name });
   });
   client.on(Events.ChannelUpdate, async (oldC, newC) => {
-    if (!newC.guild) return;
+    const g = (newC as unknown as { guild?: Guild }).guild;
+    if (!g) return;
     // permission overwrite changes
-    const oldOverwrites = JSON.stringify((oldC as GuildChannel).permissionOverwrites.cache.map((o) => ({ id: o.id, allow: o.allow.bitfield.toString(), deny: o.deny.bitfield.toString() })));
-    const newOverwrites = JSON.stringify(newC.permissionOverwrites.cache.map((o) => ({ id: o.id, allow: o.allow.bitfield.toString(), deny: o.deny.bitfield.toString() })));
+    const oldOverwrites = JSON.stringify((oldC as unknown as { permissionOverwrites?: { cache: { map: (f: (o: unknown) => unknown) => unknown[] } } }).permissionOverwrites?.cache.map((o: unknown) => { const w = o as { id: string; allow: { bitfield: bigint }; deny: { bitfield: bigint } }; return { id: w.id, allow: w.allow.bitfield.toString(), deny: w.deny.bitfield.toString() }; }) ?? []);
+    const newOverwrites = JSON.stringify((newC as unknown as { permissionOverwrites?: { cache: { map: (f: (o: unknown) => unknown) => unknown[] } } }).permissionOverwrites?.cache.map((o: unknown) => { const w = o as { id: string; allow: { bitfield: bigint }; deny: { bitfield: bigint } }; return { id: w.id, allow: w.allow.bitfield.toString(), deny: w.deny.bitfield.toString() }; }) ?? []);
     if (oldOverwrites !== newOverwrites) {
-      await handleMonitored(client, newC.guild, 'permission_update', newC.id, { channel: newC.name });
+      await handleMonitored(client, g, 'permission_update', newC.id, { channel: (newC as unknown as { name?: string }).name });
     }
   });
 
   // ---- role events ----
-  client.on(Events.RoleDelete, async (role: Role) => {
+  client.on(Events.GuildRoleDelete, async (role: Role) => {
     await handleMonitored(client, role.guild, 'role_delete', role.id, { name: role.name });
   });
-  client.on(Events.RoleCreate, async (role: Role) => {
+  client.on(Events.GuildRoleCreate, async (role: Role) => {
     await handleMonitored(client, role.guild, 'role_create', role.id, { name: role.name });
   });
-  client.on(Events.RoleUpdate, async (oldR: Role, newR: Role) => {
+  client.on(Events.GuildRoleUpdate, async (oldR: Role, newR: Role) => {
     const permsChanged = oldR.permissions.bitfield !== newR.permissions.bitfield;
     const adminAdded = !oldR.permissions.has('Administrator') && newR.permissions.has('Administrator');
     if (adminAdded) {
@@ -159,7 +162,7 @@ export async function registerSecurityListeners(client: Client): Promise<void> {
   client.on(Events.GuildBanAdd, async (ban) => {
     await handleMonitored(client, ban.guild, 'ban_add', ban.user.id, { user: ban.user.tag });
   });
-  client.on(Events.GuildMemberRemove, async (member: GuildMember | PartialGuildMember) => {
+  client.on(Events.GuildMemberRemove, async (member: GuildMember) => {
     // mass-kick detection: if not a ban, could be kick or leave — audit log disambiguates
     if (member.partial) return;
     const { GuildConfig } = getModels();
@@ -193,7 +196,7 @@ export async function registerSecurityListeners(client: Client): Promise<void> {
   client.on(Events.GuildIntegrationsUpdate, async (guild) => {
     await handleMonitored(client, guild, 'integration_create', null, {});
   });
-  client.on(Events.GuildEmojiDelete, async (emoji: Emoji) => {
+  client.on(Events.GuildEmojiDelete, async (emoji: GuildEmoji) => {
     await handleMonitored(client, emoji.guild, 'emoji_delete', emoji.id, { name: emoji.name });
   });
   client.on(Events.GuildStickerDelete, async (sticker: Sticker) => {
@@ -203,5 +206,4 @@ export async function registerSecurityListeners(client: Client): Promise<void> {
   log.info('security listeners registered');
 }
 
-// discord.js partial member type shim
-type PartialGuildMember = { partial: boolean };
+

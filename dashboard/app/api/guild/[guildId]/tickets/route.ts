@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic';
+
 // language: TypeScript, dashboard — ticket categories + ticket list/stats
 import { NextRequest, NextResponse } from 'next/server';
 import { guardApi, auditAction, jsonError } from '@/lib/api';
@@ -19,7 +21,7 @@ export async function GET(req: NextRequest, { params }: { params: { guildId: str
       Ticket.count({ where: { guildId: params.guildId, status: 'closed' } }),
       Ticket.findAll({ where: { guildId: params.guildId, feedbackStars: { [Op.ne]: null } as never } }),
     ]);
-    const avg = rated.length ? (rated.reduce((a, t) => a + (t.feedbackStars ?? 0), 0) / rated.length) : null;
+    const avg = rated.length ? (rated.reduce((a: number, t: any) => a + (t.feedbackStars ?? 0), 0) / rated.length) : null;
     return NextResponse.json({ stats: { total, open, closed, avgRating: avg, ratedCount: rated.length } });
   }
 
@@ -28,7 +30,7 @@ export async function GET(req: NextRequest, { params }: { params: { guildId: str
   if (status) where.status = status;
   const tickets = await Ticket.findAll({ where: where as never, order: [['createdAt', 'DESC']], limit: 100 });
   return NextResponse.json({
-    tickets: tickets.map((t) => ({
+    tickets: tickets.map((t: any) => ({
       id: t.id, channelId: t.channelId, userId: t.userId, userTag: t.userTag,
       claimerId: t.claimerId, status: t.status, priority: t.priority, subject: t.subject,
       feedbackStars: t.feedbackStars, createdAt: t.createdAt, closedAt: t.closedAt,

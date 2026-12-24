@@ -1,5 +1,7 @@
 // language: TypeScript, package: @legitx/shared
 // Brand-consistent embed factory for all LEGIT X bots.
+// Note: the dashboard stubs discord.js — EmbedBuilder here is only *referenced*
+// inside functions, never at module load, so the stub never breaks it.
 import { EmbedBuilder, EmbedData } from 'discord.js';
 
 export const BRAND = {

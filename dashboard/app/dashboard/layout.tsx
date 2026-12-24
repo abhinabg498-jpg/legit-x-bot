@@ -1,33 +1,23 @@
 // language: TypeScript, dashboard — app shell with sidebar
 import Link from 'next/link';
-import './globals.css';
+import '../globals.css';
 
 const NAV = [
   { section: 'Overview', items: [
-    { href: '/dashboard', label: 'Overview', icon: '🏠' },
     { href: '/dashboard/servers', label: 'Servers', icon: '🌐' },
   ]},
   { section: 'Security', items: [
     { href: '/dashboard/security', label: 'Security Center', icon: '🛡️' },
-    { href: '/dashboard/security/antinuke', label: 'Anti-Nuke', icon: '☢️' },
-    { href: '/dashboard/security/antiraid', label: 'Anti-Raid', icon: '⚔️' },
-    { href: '/dashboard/security/antispam', label: 'Anti-Spam', icon: '📢' },
     { href: '/dashboard/trust', label: 'Trusted Users', icon: '🤝' },
     { href: '/dashboard/incidents', label: 'Incidents', icon: '🚨' },
     { href: '/dashboard/logs', label: 'Live Logs', icon: '📊' },
   ]},
   { section: 'Intelligence', items: [
     { href: '/dashboard/ai', label: 'AI Security', icon: '🤖' },
-    { href: '/dashboard/ai/config', label: 'AI Provider', icon: '⚙️' },
   ]},
   { section: 'Features', items: [
     { href: '/dashboard/emoji', label: 'Emoji Manager', icon: '😀' },
-    { href: '/dashboard/emoji/automation', label: 'Emoji Automation', icon: '⚡' },
     { href: '/dashboard/tickets', label: 'Tickets', icon: '🎫' },
-    { href: '/dashboard/tickets/builder', label: 'Panel Builder', icon: '🛠️' },
-  ]},
-  { section: 'Settings', items: [
-    { href: '/dashboard/settings', label: 'Settings', icon: '⚙️' },
   ]},
 ];
 

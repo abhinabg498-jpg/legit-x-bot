@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic';
+
 // language: TypeScript, dashboard — guild list (verified server-side)
 import { NextResponse } from 'next/server';
 import { getSession } from '@/lib/session';

@@ -32,12 +32,12 @@ await bootstrapBot({
       }],
       sendToShard: (guildId, payload) => client.guilds.cache.get(guildId)?.shard?.send(payload),
       client: { id: env.clientId, username: 'AIM MUSIC' },
-      autoPlay: true,
+      autoMove: true,
     });
 
     client.on('raw', (d) => lavalink.sendRawData(d));
-    lavalink.on('nodeConnect', () => log.info('lavalink connected'));
-    lavalink.on('nodeError', (_node, err) => log.error('lavalink error', { error: String(err) }));
+    (lavalink.nodeManager as unknown as { on: (e: string, fn: (...a: unknown[]) => void) => void }).on('connect', () => log.info('lavalink connected'));
+    (lavalink.nodeManager as unknown as { on: (e: string, fn: (...a: unknown[]) => void) => void }).on('error', (...a: unknown[]) => log.error('lavalink error', { error: String(a[1] ?? a[0]) }));
 
     await lavalink.init({ id: env.clientId });
     registerMusicCommands(client, lavalink);

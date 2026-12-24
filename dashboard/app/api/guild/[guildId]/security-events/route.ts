@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic';
+
 // language: TypeScript, dashboard — security events & incidents API
 import { NextRequest, NextResponse } from 'next/server';
 import { guardApi, jsonError } from '@/lib/api';
@@ -17,7 +19,7 @@ export async function GET(req: NextRequest, { params }: { params: { guildId: str
       where: { guildId: params.guildId }, order: [['createdAt', 'DESC']], limit,
     });
     return NextResponse.json({
-      incidents: incidents.map((i) => ({
+      incidents: incidents.map((i: any) => ({
         id: i.id, kind: i.kind, severity: i.severity, status: i.status,
         actorId: i.actorId, summary: i.summary, timeline: i.timeline,
         aiReport: i.aiReport, createdAt: i.createdAt, resolvedAt: i.resolvedAt,
@@ -28,7 +30,7 @@ export async function GET(req: NextRequest, { params }: { params: { guildId: str
     where: { guildId: params.guildId }, order: [['createdAt', 'DESC']], limit,
   });
   return NextResponse.json({
-    events: events.map((e) => ({
+    events: events.map((e: any) => ({
       id: e.id, type: e.event, severity: e.severity, actorId: e.actorId, actorTag: e.actorTag,
       targetType: e.targetType, targetId: e.targetId, details: e.details,
       riskScore: e.riskScore, actionTaken: e.actionTaken, aiAnalysis: e.aiAnalysis, createdAt: e.createdAt,

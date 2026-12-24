@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic';
+
 // language: TypeScript, dashboard — OAuth callback
 import { NextResponse } from 'next/server';
 import { getSession } from '@/lib/session';
