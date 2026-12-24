@@ -8,6 +8,18 @@ import { detectLanguage, talksSystemPrompt } from '@legitx/shared';
 
 const log = createLogger('aim-talks');
 
+/** Short language directive for the final user-message pin. */
+function langNameFor(lang: string): string {
+  switch (lang) {
+    case 'ne-roman': return 'Romanized Nepali (Nepali in Latin letters, NOT Devanagari)';
+    case 'ne-deva': return 'Nepali in Devanagari script';
+    case 'hi': return 'Hindi (Devanagari if user used Devanagari, Roman/Hinglish if they did)';
+    case 'mixed': return 'the same Nepali/Hindi + English mix the user wrote';
+    case 'other': return 'the user\'s language';
+    default: return 'English';
+  }
+}
+
 export function registerTalksHandlers(client: Client): void {
   client.on(Events.MessageCreate, async (msg: Message | OmitPartialGroupDMChannel<Message>) => {
     try {
@@ -77,13 +89,24 @@ export function registerTalksHandlers(client: Client): void {
         }
 
         const provider = new AiProvider({ ...cfg, temperature: cfgRow?.temperature ?? 0.9 }, 'aim-talks', isDM ? null : msg.guild.id);
-        const system = cfgRow?.systemPrompt ?? talksSystemPrompt(lang);
+        // custom persona REPLACES personality but language rules are ALWAYS appended —
+        // a short admin prompt like "BE SARCASTIC" must never strip the trilingual behavior
+        const langRules = talksSystemPrompt(lang)
+          .split('\n\n')
+          .filter((block) => block.startsWith('Language:') || block.startsWith('ROAST RULE:'))
+          .join('\n\n');
+        const system = cfgRow?.systemPrompt
+          ? `${cfgRow.systemPrompt}\n\n${langRules}`
+          : talksSystemPrompt(lang);
 
         const result = await provider.chat(
           [
             { role: 'system', content: system },
             ...context.slice(-maxCtx),
             { role: 'user', content: text },
+            // final instruction line — models weight the last message heavily;
+            // this pins language matching even when long context dilutes the system prompt
+            { role: 'user', content: `[SYSTEM: Reply ONLY in ${langNameFor(lang)}. No English unless the user used English.]` },
           ],
           { temperature: 0.9, maxTokens: 1500 },
         );

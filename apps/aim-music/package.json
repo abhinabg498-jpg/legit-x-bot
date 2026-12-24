@@ -7,6 +7,7 @@
     "start": "tsx src/index.ts"
   },
   "dependencies": {
+    "@discordjs/opus": "^0.11.0",
     "@distube/youtube": "^1.1.0",
     "@legitx/shared": "*",
     "discord.js": "^14.16.3",
