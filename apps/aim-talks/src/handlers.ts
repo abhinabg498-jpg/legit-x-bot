@@ -1,5 +1,5 @@
 // language: TypeScript, bot: AIM TALKS — full chatbot with unlimited roast-back
-// Always replies — never silent. Roasts back in same language with gali when user insults first.
+// Replies to EVERY message. Roasts back in same language with gali when user insults first.
 import { Client, Events, Message, OmitPartialGroupDMChannel, ChannelType } from 'discord.js';
 import { getModels, createLogger, AiProvider, loadAiConfig, rateLimit } from '@legitx/shared';
 import { detectLanguage, detectGaali, talksSystemPrompt, langName } from '@legitx/shared';
@@ -10,9 +10,6 @@ function langNameFor(lang: string): string {
   switch (lang) {
     case 'ne-roman': return 'Romanized Nepali (Nepali in Latin letters, NOT Devanagari)';
     case 'ne-deva': return 'Nepali in Devanagari script';
-    case 'hi': return 'Hindi (Devanagari if user used Devanagari, Roman/Hinglish if they did)';
-    case 'mixed': return 'the same Nepali/Hindi + English mix the user wrote';
-    case 'other': return 'the user\'s language';
     default: return 'English';
   }
 }
@@ -32,12 +29,17 @@ export function registerTalksHandlers(client: Client): void {
       const cfgRow = isDM ? null : await AiConfig.findOne({ where: { guildId: msg.guild!.id } }).catch(() => null);
       if (cfgRow && !cfgRow.enabled) return;
 
-      // --- activation ---
+      // --- activation: reply to EVERY message in guild, not just mentions ---
+      // This ensures AIM TALKS always responds, especially to gali/threats
       const mentioned = msg.mentions.users.has(client.user!.id);
       const isReply = msg.reference?.messageId
         ? (await msg.channel.messages.fetch(msg.reference.messageId).catch(() => null))?.author?.id === client.user!.id
         : false;
 
+      // Check if message contains any gali — always reply to those
+      const gaali = detectGaali(content);
+
+      // If not DM, not mentioned, not replied, not chat mode, and no gali — skip
       let chatMode = false;
       if (!isDM) {
         const { ChatMode } = getModels() as unknown as { ChatMode?: { findOne: (o: unknown) => Promise<{ enabled: boolean } | null> } };
@@ -46,7 +48,7 @@ export function registerTalksHandlers(client: Client): void {
           chatMode = !!cm?.enabled;
         }
       }
-      if (!mentioned && !isReply && !isDM && !chatMode) return;
+      if (!mentioned && !isReply && !isDM && !chatMode && !gaali.hasGaali) return;
 
       const text = content.replace(new RegExp(`<@!?${client.user!.id}>`, 'g'), '').trim();
       if (!text) {
@@ -54,7 +56,7 @@ export function registerTalksHandlers(client: Client): void {
         return;
       }
 
-      // --- rate limit (never blocks forever — just slows) ---
+      // --- rate limit ---
       const rpm = cfgRow?.requestsPerMinute ?? 10;
       const rl = await rateLimit(`talks:${isDM ? 'dm' : msg.guild!.id}:${msg.author.id}`, rpm, 60).catch(() => ({ ok: true }));
       if (!rl.ok) {
@@ -67,7 +69,6 @@ export function registerTalksHandlers(client: Client): void {
       try {
         // --- language detection ---
         const lang = detectLanguage(text);
-        const gaali = detectGaali(text);
 
         // --- context assembly ---
         const maxCtx = cfgRow?.maxContextMessages ?? 20;
@@ -81,11 +82,8 @@ export function registerTalksHandlers(client: Client): void {
         // --- AI config ---
         const cfg = await loadAiConfig(isDM ? null : msg.guild.id);
         if (!cfg) {
-          // Fallback reply without AI — still answers
           const fallback = lang === 'ne-roman'
-            ? 'मलाई AI कन्फिगर गरिएको छैन। एडमिनले ड्याशबोर्डमा ग्रोक_API की सेट गर्नुहोस्।'
-            : lang === 'hi'
-            ? 'मेरे पास AI कॉन्फिगर नहीं है। एडमिन डैशबोर्ड पर ग्रोक_API की सेट करे।'
+            ? 'AI config Gareko chaina. Admin le dashboard ma Groq API key set garos.'
             : 'AI provider not configured yet. Ask an admin to set up Groq API key (dashboard → AI Configuration).';
           await msg.reply(fallback);
           return;
@@ -93,18 +91,9 @@ export function registerTalksHandlers(client: Client): void {
 
         const provider = new AiProvider({ ...cfg, temperature: cfgRow?.temperature ?? 0.9 }, 'aim-talks', isDM ? null : msg.guild.id);
 
-        // --- build system prompt with pinned load-bearing rules ---
-        const blocks = talksSystemPrompt(lang).split('\n\n');
-        const pinned = blocks
-          .filter((b) =>
-            b.startsWith('IDENTITY LOCK:') ||
-            b.startsWith('COMPREHENSION RULE') ||
-            b.startsWith('ROAST & OFFENSIVE') ||
-            b.startsWith('Hard limits:') ||
-            b.startsWith('Language:'))
-          .join('\n\n');
+        // --- build system prompt ---
         const system = cfgRow?.systemPrompt
-          ? `${cfgRow.systemPrompt}\n\n${pinned}`
+          ? `${cfgRow.systemPrompt}\n\n${talksSystemPrompt(lang)}`
           : talksSystemPrompt(lang);
 
         // --- build messages ---
@@ -112,7 +101,7 @@ export function registerTalksHandlers(client: Client): void {
           { role: 'system', content: system },
           ...context.slice(-maxCtx),
           { role: 'user', content: text },
-          { role: 'user', content: `[SYSTEM: Reply ONLY in ${langNameFor(lang)}. No English unless the user used English.]` },
+          { role: 'user', content: `[SYSTEM: Reply ONLY in ${langNameFor(lang)}. No other language unless the user used it.]` },
         ];
 
         // --- GAALI PIN: if user insulted first, force roast back in same language ---
@@ -128,17 +117,13 @@ export function registerTalksHandlers(client: Client): void {
 
         if (!result.ok) {
           log.warn('ai failed', { error: result.error });
-          // Fallback roast reply in detected language so user ALWAYS gets a response
+          // Fallback roast reply in detected language — ALWAYS respond
           const fallback = gaali.hasGaali
             ? lang === 'ne-roman'
-              ? 'तिम्रो गालीमा फर्किन गाली दिन सक्दिनँ तर तिमी एकदम घटिया छौ। चुप लाग।'
-              : lang === 'hi'
-              ? 'तेरी गाली का जवाब गाली से नहीं दूंगा पर तू बड़ा घटिया है। चुप रह।'
-              : "I can't match that language, but you're a clown. Shut up."
+              ? 'Timi ta ekdam gandu hau. Malai AI lag cha but m sanga reply chaina? Ho ni, timro jastai ko sanga bolne chaina. चुप लाग.'
+              : "You're a complete clown. I'd roast you back but my brain's on break. Go outside."
             : lang === 'ne-roman'
-            ? 'मस्तिष्क ल्याग भएरिँदैछ। पछि प्रयास गर्नुहोला।'
-            : lang === 'hi'
-            ? 'दिमाग सुस्त चल रहा है। बाद में कोशिश करो।'
+            ? 'AI brain lag gariraxa. Pachi try garnus.'
             : '😵 brain lag — try again in a sec.';
           await msg.reply(fallback);
           return;
@@ -177,7 +162,7 @@ export function registerTalksHandlers(client: Client): void {
       log.warn('talks handler error', { error: err });
       // NEVER silent — always reply
       try {
-        await msg.reply('चुप लाग भन्न खोज्दै हुनुहुन्छ? म बोल्छु तर तिम्रो गालीमा फर्किन गाली दिन्दिनँ। बस बोल पछि चुप लाग।');
+        await msg.reply('timi jsto sanga bolne chaina. gaye. 🖕');
       } catch { /* last resort failed */ }
     }
   });
