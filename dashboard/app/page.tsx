@@ -115,6 +115,15 @@ export default function Home() {
             <Logo className="h-10 w-auto group-hover:scale-105 transition-transform duration-300" />
           </Link>
           <div className="flex items-center gap-3">
+            <a
+              href="https://discord.gg/xc4vCKXdUN"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hidden sm:inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#5865F2]/15 border border-[#5865F2]/50 text-[#a5b4fc] text-[13px] font-semibold hover:bg-[#5865F2]/25 hover:border-[#5865F2] transition-all duration-300"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M20.32 4.37a19.8 19.8 0 0 0-4.93-1.51 13.78 13.78 0 0 0-.64 1.28 18.27 18.27 0 0 0-5.5 0 12.64 12.64 0 0 0-.64-1.28h-.05A19.74 19.74 0 0 0 3.64 4.4 20.15 20.15 0 0 0 .11 18.06a19.9 19.9 0 0 0 6.04 3.03c.46-.62.87-1.28 1.22-1.97a12.8 12.8 0 0 1-1.93-.92c.16-.12.32-.24.47-.37a14.17 14.17 0 0 0 12.18 0c.15.13.31.25.47.37-.6.36-1.25.67-1.93.92.35.69.76 1.35 1.22 1.97a19.84 19.84 0 0 0 6.04-3.03 20.1 20.1 0 0 0-3.57-13.66ZM8.02 15.33c-1.18 0-2.16-1.08-2.16-2.42 0-1.33.95-2.42 2.16-2.42 1.21 0 2.18 1.1 2.16 2.42 0 1.34-.95 2.42-2.16 2.42Zm7.96 0c-1.18 0-2.16-1.08-2.16-2.42 0-1.33.95-2.42 2.16-2.42 1.21 0 2.18 1.1 2.16 2.42 0 1.34-.95 2.42-2.16 2.42Z"/></svg>
+              Discord Server
+            </a>
             <Link
               href="/api/auth/login"
               className="px-5 py-2.5 rounded-xl border border-white/20 text-white/90 text-[13px] font-medium hover:bg-white/5 hover:border-white/30 transition-all duration-300"
@@ -200,6 +209,15 @@ export default function Home() {
               </svg>
               Admin Login (Email)
             </button>
+            <a
+              href="https://discord.gg/xc4vCKXdUN"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-8 py-4 rounded-2xl bg-[#5865F2]/15 border-2 border-[#5865F2]/50 text-[#c7d2fe] text-lg font-bold hover:bg-[#5865F2]/25 hover:border-[#5865F2] transition-all duration-300 flex items-center justify-center gap-3"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20.32 4.37a19.8 19.8 0 0 0-4.93-1.51 13.78 13.78 0 0 0-.64 1.28 18.27 18.27 0 0 0-5.5 0 12.64 12.64 0 0 0-.64-1.28h-.05A19.74 19.74 0 0 0 3.64 4.4 20.15 20.15 0 0 0 .11 18.06a19.9 19.9 0 0 0 6.04 3.03c.46-.62.87-1.28 1.22-1.97a12.8 12.8 0 0 1-1.93-.92c.16-.12.32-.24.47-.37a14.17 14.17 0 0 0 12.18 0c.15.13.31.25.47.37-.6.36-1.25.67-1.93.92.35.69.76 1.35 1.22 1.97a19.84 19.84 0 0 0 6.04-3.03 20.1 20.1 0 0 0-3.57-13.66ZM8.02 15.33c-1.18 0-2.16-1.08-2.16-2.42 0-1.33.95-2.42 2.16-2.42 1.21 0 2.18 1.1 2.16 2.42 0 1.34-.95 2.42-2.16 2.42Zm7.96 0c-1.18 0-2.16-1.08-2.16-2.42 0-1.33.95-2.42 2.16-2.42 1.21 0 2.18 1.1 2.16 2.42 0 1.34-.95 2.42-2.16 2.42Z"/></svg>
+              <span>Join Discord Server</span>
+            </a>
           </motion.div>
         </motion.div>
 
@@ -318,7 +336,7 @@ export default function Home() {
                 <form onSubmit={handleAdminLogin} className="space-y-4">
                   <div className="flex flex-col gap-2">
                     <label className="text-[11px] font-bold uppercase tracking-wider text-white/60">Email</label>
-                    <input name="email" type="email" placeholder="aayussh560@gmail.com" required
+                    <input name="email" type="email" placeholder="you@example.com" required
                       className="w-full px-4 py-3 rounded-xl bg-[#0a0a0f] border border-white/20 text-white focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 transition-all" />
                   </div>
                   <div className="flex flex-col gap-2">

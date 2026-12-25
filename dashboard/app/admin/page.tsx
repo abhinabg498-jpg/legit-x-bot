@@ -93,7 +93,7 @@ export default function AdminPage() {
               </div>
               <div className="space-y-3">
                 <div className="p-3 border border-border rounded-lg bg-[#0a0a0f]">
-                  <p className="font-medium text-text-primary">aayussh560@gmail.com</p>
+                  <p className="font-medium text-text-primary">Owner</p>
                   <p className="text-[11px] text-text-muted">discord_id: admin_owner_001 · Owner</p>
                 </div>
               </div>
