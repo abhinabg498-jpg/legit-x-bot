@@ -26,6 +26,7 @@
     "start:stay": "npm run start --workspace apps/aim-stay",
     "start:talks": "npm run start --workspace apps/aim-talks",
     "start:dashboard": "npm run start --workspace dashboard",
+    "start": "node scripts/start-all.mjs",
     "start:all": "node scripts/start-all.mjs",
     "deploy:commands": "node scripts/deploy-commands.mjs",
     "test": "tsx --test tests/*.test.ts"
