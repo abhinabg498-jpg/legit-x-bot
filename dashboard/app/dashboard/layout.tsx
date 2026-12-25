@@ -15,6 +15,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const accessToken = session.accessToken;
   if (!accessToken) redirect('/login');
 
+  // Expose admin flag client-side so guild-scoped pages can show the right
+  // access badge (server already filters the guild list per role).
+
   const isAdmin = Boolean(session.isAdmin);
   let guilds: any[] = [];
 
@@ -51,12 +54,15 @@ export default async function DashboardLayout({ children }: { children: React.Re
   }));
 
   return (
-    <DashboardShell
-      user={{ username: session.username ?? 'User', avatar: session.avatar ?? null }}
-      guilds={shellGuilds}
-      activeGuild={shellGuilds[0] ?? null}
-    >
-      {children}
-    </DashboardShell>
+    <>
+      <meta name="admin" content={isAdmin ? 'true' : 'false'} />
+      <DashboardShell
+        user={{ username: session.username ?? 'User', avatar: session.avatar ?? null }}
+        guilds={shellGuilds}
+        activeGuild={shellGuilds[0] ?? null}
+      >
+        {children}
+      </DashboardShell>
+    </>
   );
 }
