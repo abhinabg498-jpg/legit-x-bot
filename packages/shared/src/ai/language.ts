@@ -1,23 +1,25 @@
 // language: TypeScript, package: @legitx/shared
-// AIM TALKS advanced language detection + persona prompt (v4).
-// Tuned for the real audience: English, Nepali (Devanagari + Romanized),
-// Hindi/Hinglish (Devanagari + Roman). Deterministic — no API call.
-//
-// Detection strategy (v4):
-// 1. Normalize transliteration variants (x→ch, z→j, dropped vowels, doubled letters).
-// 2. Fuzzy token matching with Levenshtein distance — wrong spellings still match.
-// 3. Token-level scoring with non-overlapping word lists (each word belongs to
-//    exactly one language to avoid cross-contamination).
-// 4. English overlap words dampened so plain English never flips to Hindi/Nepali.
-// 5. Gaali/abuse detection per language — separate vocab per language, no overlap.
+// AIM TALKS advanced language detection + persona prompt.
+// Comprehensive Nepali, Hindi, English detection with separate gali databases.
+// Deterministic — no API call for detection.
 
-export type Lang = 'en' | 'ne-deva' | 'ne-roman' | 'hi' | 'mixed' | 'other';
+export type Lang = 'en' | 'ne-deva' | 'ne-roman' | 'hi' | 'hi-deva' | 'mixed' | 'other';
 
 const DEVA_RE = /[\u0900-\u097F]/;
 const ARABIC_RE = /[\u0600-\u06FF]/;
 const CJK_RE = /[\u4E00-\u9FFF\u3040-\u30FF]/;
 const CYRILLIC_RE = /[\u0400-\u04FF]/;
 
+// Normalize romanized text
+function normalize(s: string): string {
+  return s
+    .toLowerCase()
+    .replace(/[^\w\s']/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+// Levenshtein distance for fuzzy matching
 function lev(a: string, b: string): number {
   const m = a.length, n = b.length;
   const dp: number[][] = [];
@@ -35,236 +37,247 @@ function lev(a: string, b: string): number {
   return dp[m][n];
 }
 
-function normalize(s: string): string {
-  return s
-    .toLowerCase()
-    .replace(/[^\w\s']/g, ' ')
-    .replace(/[z]/g, 'j')
-    .replace(/[x]/g, 'ch')
-    .replace(/chh/g, 'ch')
-    .replace(/hh/g, 'h')
-    .replace(/([a-z])\1{2,}/g, '$1$1')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
+// Fuzzy token matching
 function tokenMatch(tok: string, variants: string[]): boolean {
   if (variants.includes(tok)) return true;
   if (tok.length <= 2) return variants.includes(tok);
-  // More tolerant matching: allow 1-2 edits for short words, up to 3 for longer
   const threshold = tok.length <= 4 ? 1 : tok.length <= 7 ? 2 : 3;
   return variants.some((v) => lev(tok, v) <= Math.min(threshold, Math.floor(v.length / 2)));
 }
 
-// ---- Devanagari (shared script, disambiguate by words) ----
-const NE_DEVA = ['छ', 'हो', 'मा', 'मलाई', 'हामी', 'तिमी', 'के छ', 'कस्तो', 'कति', 'गर्', 'भयो', 'हुन्छ', 'खाना', 'नमस्ते', 'धन्यवाद', 'के', 'हैन', 'गर्न', 'भन्नु', 'कहाँ', 'अहिले', 'पछि', 'कसैलाई', 'तपाईं', 'तिम्रो', 'मलाई', 'हाम्रो'];
-const HI_DEVA = ['क्या', 'है', 'हैं', 'नहीं', 'करता', 'करो', 'आप', 'तुम', 'मुझे', 'हमारा', 'अच्छा', 'ठीक', 'यार', 'भाई', 'क्यों', 'मैं', 'करना', 'रहा', 'रही', 'बात', 'अभी', 'कभी', 'तुम्हारा', 'यहाँ', 'कहाँ'];
-
-// ---- Nepali romanized (English loanwords removed — kept English-only) ----
-const NEP_TOKENS: string[][] = [
-  ['ke', 'kina', 'kin', 'kyn', 'kinaa'], ['kasari', 'kse', 'kase'], ['kata', 'katai', 'kti', 'kta'],
-  ['kaho', 'kahile', 'kahilei', 'khai'], ['timi', 'tmro', 'timro', 'timilai', 'tmilai'],
-  ['tapai', 'tapailai', 'hajur', 'hjr', 'tapain'], ['ma', 'malai', 'mai'], ['hami', 'hamro', 'hamilai'],
-  ['usko', 'usle', 'uhan', 'waha', 'uha'], ['yo', 'yesko', 'yesle', 'yi'], ['tyo', 'tesko', 'tesle', 'tei'],
-  ['kun', 'kunsai', 'kasaile', 'kasaiko'],
-  ['xa', 'xaina', 'chha', 'cha', 'chaina', 'chhaina', 'haina', 'hoina', 'hxaina'],
-  ['ho', 'hoina', 'hola', 'holaki'], ['hunxa', 'huncha', 'hunchha', 'hunecha', 'hunna'],
-  ['gar', 'garna', 'garne', 'garxa', 'garcha', 'garchhu', 'gare', 'garera', 'garo', 'garoo', 'gareko'],
-  ['gariraxa', 'gariraxu', 'gariraheko', 'garirahechu', 'griraxa', 'garde', 'gardai'],
-  ['vayo', 'bhayo', 'bhayena', 'vayena', 'vaisake', 'bhaisake', 'bhako', 'vaeko', 'bhaeko', 'vaneo'],
-  ['vancha', 'bhancha', 'vanna', 'bhanna', 'vane', 'bhane', 'vanes', 'bhanes', 'bhanera'],
-  ['jancha', 'janxa', 'jane', 'aucha', 'auxa', 'auchha', 'aune', 'aayo', 'aayena'],
-  ['gayo', 'gaina', 'gaye', 'gako', 'jako'],
-  ['khais', 'khaaye', 'khana', 'khayne', 'khaidiye', 'piyo', 'piyena'],
-  ['hera', 'herna', 'herera', 'here'], ['dinu', 'dinus', 'deu', 'didiye', 'dincha'],
-  ['sake', 'sakena', 'sakina', 'sakye'], ['pugyo', 'pugena', 'pugdaina', 'puge', 'pugey'],
-  ['gardai', 'gardiye', 'gariraheko'], ['basnu', 'base', 'basne', 'basa', 'basnuhos'],
-  ['januhunchha', 'aaune', 'aayera', 'ayera'],
-  ['hanne', 'handa', 'jaane', 'jaada', 'khane', 'khanda', 'piune', 'piuda'],
-  ['dineko', 'khayeko', 'gareko'],
-  ['garaidiyos', 'garidiye', 'garidiyos', 'vanidiye', 'bhanidiye'],
-  ['hunuhunchha', 'hunxa', 'hunna', 'hune', 'hunuhola'],
-  ['ani', 'ni', 'nai', 'tai', 'khai', 'khoe', 'khoye', 'lai', 'bata', 'sanga', 'sangai', 'bhaneko'],
-  ['ramro', 'naramro', 'thik', 'thikai', 'thikcha', 'thikxa', 'miti'],
-  ['aaja', 'aaju', 'hijo', 'bholi', 'beluka', 'bihana', 'belaa', 'bela', 'palta', 'choti', 'barsa', 'mahina'],
-  ['dai', 'didi', 'sathi', 'sathiharu', 'ghar', 'kaam', 'kam', 'paisa', 'rupaiya', 'daam'],
-  ['nepal', 'nepali', 'sanchai', 'sanchi', 'namaste'],
-  ['yrr', 'yr', 'yar', 'bro', 'budda', 'budi', 'kkk'],
-  ['kta', 'kti', 'keta', 'keti', 'manche', 'manchhe'],
-  ['yeta', 'teta', 'yeha', 'taha', 'tetai', 'khata', 'kheta'],
-  ['pahile', 'pahila', 'pachi', 'pachhi', 'ahile', 'ahila'],
-  ['jhyau', 'jhau', 'lutera', 'chakka', 'lado', 'latto', 'sauji', 'pagal', 'sahi', 'galat'],
-  ['nep', 'aafno', 'afno', 'aafu', 'afu', 'aafai'],
-  ['kheri', 'kherta', 'belama', 'samaya', 'samay'],
-  ['kdai', 'kada', 'hune', 'bhane'],
-  ['ch', 'chha', 'chhaina'],
-];
-
-// ---- Hindi romanized (English loanwords removed) ----
-const HI_TOKENS: string[][] = [
-  ['kya', 'kahan', 'kab', 'kabhi'], ['kaise', 'kaisa', 'kaisi'], ['kyun', 'kyu', 'kyon', 'kyunki'],
-  ['aap', 'aapka', 'aapko', 'aapki'], ['tum', 'tumhara', 'tumhe', 'tumhari'],
-  ['main', 'mujhe', 'mera', 'meri', 'mere'], ['hai', 'hain', 'hu', 'hun', 'hoon'],
-  ['nahi', 'nhi', 'nahin', 'na'], ['hota', 'hoti', 'hote', 'hoga', 'hogi'],
-  ['karta', 'karte', 'karti', 'kar', 'karo', 'karna', 'karke'], ['raha', 'rahe', 'rahi', 'rahunga'],
-  ['tha', 'thi', 'the', 'thha'], ['achha', 'acha', 'theek', 'thik', 'badhiya', 'mast', 'zabardast'],
-  ['yaar', 'bhai', 'bhaiya', 'didi', 'dost', 'bhagwan'], ['chal', 'chalo', 'chalega', 'chalta', 'chalte'],
-  ['dekh', 'dekho', 'dekha', 'dekhna'], ['sun', 'suno', 'suna', 'sunna'], ['bol', 'bolo', 'bola', 'bolna', 'bolke'],
-  ['bata', 'batao', 'batana'], ['mat', 'matt'], ['hoga', 'hona', 'hone', 'hoti'],
-  ['ghar', 'kaam', 'kam', 'office', 'school', 'college'],
-  ['aaj', 'kal', 'aajkal', 'parso'], ['raat', 'subah', 'shaam', 'din'],
-  ['pyaar', 'mohabbat', 'dil', 'jhoot', 'sach'], ['matlab', 'yani', 'haan', 'han', 'hae', 'hmm'],
-  ['pata', 'nahi', 'ptani'], ['bahut', 'bohot', 'bhot', 'zyada', 'kam'],
-  ['bekaar', 'bakwas', 'faltu'], ['bhaiya', 'boss'],
-  ['hi', 'haan', 'han'], ['phir', 'fir'], ['hua', 'hota'],
-  ['ja', 'jaa', 'jana', 'jao', 'jaate'], ['rha', 'rhe', 'rhi'],
-  ['tujhe', 'tera', 'teri', 'tere'], ['hamara', 'hamari', 'hume'],
-  ['koi', 'kisi', 'kuch'], ['sab', 'sabki', 'sabka'], ['abhi', 'ab', 'tabhi', 'tab'],
-];
-
-// ---- English-only (no overlap with Nepali/Hindi core words) ----
-const EN_TOKENS = new Set([
-  'the', 'is', 'are', 'you', 'your', 'what', 'how', 'when', 'where', 'who', 'why', 'do', 'does',
-  'can', 'will', 'would', 'should', 'have', 'has', 'this', 'that', 'there', 'here', 'i', 'am',
-  'my', 'me', 'we', 'our', 'they', 'their', 'and', 'or', 'but', 'if', 'not', 'no', 'yes', 'ok',
-  'hello', 'hi', 'hey', 'thanks', 'please', 'name', 'about', 'tell', 'want', 'need', 'like',
-  'good', 'bad', 'bot', 'discord', 'server', 'help', 'know', 'think', 'really', 'very',
-  'with', 'for', 'from', 'was', 'were', 'been', 'being', 'get', 'got', 'make', 'made', 'just',
-  'now', 'then', 'well', 'also', 'so', 'such', 'because', 'than', 'some', 'any', 'all', 'one',
-  'time', 'day', 'today', 'tomorrow', 'yesterday', 'night', 'morning', 'man', 'guy', 'people',
-  'bro', 'dude', 'man', 'guy', 'friend', 'cool', 'awesome', 'nice',
-]);
-
-// Ambiguous overlaps — heavily dampened
-const AMBIGUOUS = new Set(['main', 'kal', 'din', 'kam', 'bol', 'sun', 'na', 'ka', 'ho', 'hai', 'kar', 'ab', 'ja', 'bhai', 'didi']);
-
-function scoreTokens(toks: string[], list: string[][]): number {
-  let score = 0;
-  for (const tok of toks) {
-    for (const variant of list) {
-      if (tokenMatch(tok, variant)) {
-        score += AMBIGUOUS.has(tok) ? 0.4 : 1;
-        break;
-      }
-    }
-  }
-  return score;
-}
-
-function tokenScores(normalized: string): { nep: number; hi: number; en: number; total: number } {
-  const toks = normalized.split(' ').filter(Boolean);
-  return {
-    nep: scoreTokens(toks, NEP_TOKENS),
-    hi: scoreTokens(toks, HI_TOKENS),
-    en: toks.filter((t) => EN_TOKENS.has(t)).length,
-    total: toks.length,
-  };
-}
-
-export function detectLanguage(text: string): Lang {
-  if (DEVA_RE.test(text)) {
-    const ne = NE_DEVA.reduce((a, w) => a + (text.includes(w) ? 1 : 0), 0);
-    const hi = HI_DEVA.reduce((a, w) => a + (text.includes(w) ? 1 : 0), 0);
-    if (hi > ne) return 'hi';
-    if (ne > hi) return 'ne-deva';
-    const n = normalize(text);
-    const s = tokenScores(n);
-    return s.hi > s.nep ? 'hi' : 'ne-deva';
-  }
-  if (ARABIC_RE.test(text) || CJK_RE.test(text) || CYRILLIC_RE.test(text)) return 'other';
-
-  const norm = normalize(text);
-  const s = tokenScores(norm);
-
-  // Pure English — no Nepali/Hindi core tokens
-  if (s.nep === 0 && s.hi === 0) return 'en';
-  // English dominates with only ambiguous overlaps
-  if (s.en >= 3 && s.nep + s.hi <= 1 && s.en > s.nep + s.hi) return 'en';
-
-  if (s.nep > s.hi) {
-    if (s.en >= 3 && s.nep - s.hi <= 1) return 'mixed';
-    return 'ne-roman';
-  }
-  if (s.hi > s.nep) {
-    if (s.en >= 2 && s.hi - s.nep <= 1) return 'mixed';
-    return 'hi';
-  }
-  // tie — check nepali-only verb forms
-  const nepVerbs = ['xa', 'xaina', 'vayo', 'bhayo', 'gariraxa', 'gareko', 'huncha', 'haina', 'khais', 'chha', 'ho'];
-  if (nepVerbs.some((v) => norm.split(' ').includes(v))) return 'ne-roman';
-  return s.en >= 3 ? 'en' : 'mixed';
-}
-
-export function langName(l: Lang): string {
-  switch (l) {
-    case 'en': return 'English';
-    case 'ne-deva': return 'Nepali (Devanagari script)';
-    case 'ne-roman': return 'Romanized Nepali (Nepali written in Latin letters, e.g. "k xa bro")';
-    case 'hi': return 'Hinglish / Hindi (Roman script)';
-    case 'mixed': return 'Mixed Nepali and English';
-    default: return 'the user\'s language';
-  }
-}
-
 // ============================================================================
-// GAALI / ABUSE DETECTION — separate vocab per language, no English overlap
+// DEVANAGARI SCRIPT DETECTION
 // ============================================================================
 
-const NEP_GAALI: string[] = [
-  'gandu', 'jhantey', 'boka', 'kukkur', 'sauji', 'pagal', 'lutera', 'chakka', 'lado', 'latto',
-  'buda', 'budi', 'budha', 'budhi', 'charitraheen', 'bhadwa', 'bhadwi', 'chutiye', 'chutiya',
-  'bhenchod', 'madarchod', 'bhosdike', 'bhosdi', 'randi', 'harami', 'kamine', 'kamina',
-  'gawar', 'illiterate', 'bewakoof', 'bakwaas', 'bekar', 'faltu', 'zero', 'loser', 'idiot', 'stupid', 'dumb',
-  'chusa', 'chusaidim', 'chusdin', 'chusi', 'chuda', 'chudu', 'chut', 'chut ko', 'chodu', 'chodu ko',
-  'bokachoda', 'haramiko', 'haramzada', 'ganduma', 'gandu ko', 'jhante', 'sauje', 'lutero',
-  'kamino', 'kukkuro', 'randi ko', 'saale ko', 'saali ko', 'behen ko loda', 'maa ko loda',
-  'bhai ko loda', 'madarchod ko', 'bhosdi ko', 'bhosdi wale', 'lund ko', 'gaand mar',
-  'chuda ko', 'chodu ko', 'chutiye ko', 'pagali', 'bewakoofi', 'gawari', 'faltu ko', 'loser ko',
-  'dumb ko', 'moron', 'kamine ko',
-  'bhadrako', 'bhadro', 'gando', 'gandu ko', 'gandama', 'chusu', 'chusdin', 'chusram',
-  'boka ko', 'bokala', 'bokal', 'haramida', 'haramina', 'kamina ko', 'kutta ko', 'kukura',
-  'pagal ko', 'pagala', 'boka le', 'sali ko', 'saala ko', 'saale ke', 'behen ke loda',
-  'maa ke loda', 'bhai ke loda', 'bhen ki chod', 'maa ki chod', 'behen chod',
-  'madar chod', 'bhosdi ke', 'lund ke', 'gaand ke', 'chut ke', 'chodu ke',
-  'chutia', 'chutiya ke', 'chutiye ke', 'chutiya ko', 'gandu ki', 'gandu ka',
-  'harami ki', 'harami ka', 'kamine ki', 'kamine ka', 'randi ki', 'randi ka',
-  'saale ki', 'saali ki', 'bewakoof ki', 'bewakoof ka', 'pagal ki', 'pagal ka',
-  'lado ko', 'lado ki', 'latto ko', 'latto ki', 'sauji ko', 'sauji ki',
+const NE_DEVA = [
+  'छ', 'हो', 'मा', 'मलाई', 'हामी', 'तिमी', 'के छ', 'कस्तो', 'कति', 'गर्', 'भयो', 'हुन्छ',
+  'खाना', 'नमस्ते', 'धन्यवाद', 'के', 'हैन', 'गर्न', 'भन्नु', 'कहाँ', 'अहिले', 'पछि',
+  'कसैलाई', 'तपाईं', 'तिम्रो', 'मलाई', 'हाम्रो', 'तिमीले', 'मले', 'उनी', 'यस', 'त्यस',
+  'गर्ने', 'गरेको', 'गर्छ', 'गर्नु', 'भएको', 'भएक', 'हुने', 'हुन्छ', 'सक्नु', 'सक्ने',
+  'जानु', 'जाने', 'आउनु', 'आउने', 'खानु', 'खाने', 'पिउनु', 'पिउने', 'सुन्नु', 'सुन्ने',
+  'हेर्नु', 'हेर्ने', 'भन्नु', 'भन्ने', 'गर्नुपर्ने', 'गर्नुपर्छ', 'हुनुपर्ने', 'हुनुपर्छ',
+];
+
+const HI_DEVA = [
+  'क्या', 'है', 'हैं', 'नहीं', 'करता', 'करो', 'आप', 'तुम', 'मुझे', 'हमारा', 'अच्छा',
+  'ठीक', 'यार', 'भाई', 'क्यों', 'मैं', 'करना', 'रहा', 'रही', 'बात', 'अभी', 'कभी',
+  'तुम्हारा', 'यहाँ', 'कहाँ', 'करते', 'करती', 'करना', 'किया', 'की', 'कि', 'को', 'से',
+  'पर', 'में', 'है', 'थे', 'थी', 'था', 'होंगे', 'होगी', 'होगा', 'करेंगे', 'करेंगी',
+  'जाओ', 'जा', 'आओ', 'आ', 'सुनो', 'सुन', 'देखो', 'देख', 'बोलो', 'बोल', 'समझो', 'समझ',
+];
+
+// ============================================================================
+// ROMANIZED NEPALI MARKERS (distinct from Hindi)
+// ============================================================================
+
+const NEP_MARKERS = [
+  // Core Nepali words that DON'T exist in Hindi
+  'xa', 'xaina', 'chha', 'chaina', 'haina', 'hoina', 'ho', 'hola', 'hunxa', 'huncha',
+  'garchu', 'garchhas', 'garchha', 'gare', 'garena', 'garne', 'garna', 'garera',
+  'vayo', 'bhayo', 'vayena', 'bhayena', 'vannu', 'bhannu', 'vandina', 'bhandina',
+  'timro', 'timilai', 'timi', 'timiharu', 'malai', 'mala', 'ma', 'hamro', 'hamilai',
+  'hami', 'hamiharu', 'usko', 'uslai', 'uhan', 'yesko', 'yeslai', 'tyo', 'tesko',
+  'k cha', 'k chha', 'k xa', 'k ho', 'k garyo', 'k garchau', 'k bhayo', 'k vayo',
+  'kasto', 'kati', 'kina', 'kasari', 'kata', 'kun', 'ko', 'koh', 'kasle', 'kasailai',
+  'ramro', 'sano', 'thulo', 'dal', 'bhat', 'tarkari', 'achar', 'dahi', 'ghyu',
+  'dai', 'didi', 'bhai', 'baini', 'sathi', 'sathiharu', 'ghar', 'kaam', 'paisa',
+  'aaja', 'hijo', 'bholi', 'beluka', 'bihana', 'belaa', 'palta', 'choti', 'barsa',
+  'nepal', 'nepali', 'namaste', 'sanchai', 'sanchi', 'yrr', 'yr', 'bro', 'dai',
+  'kta', 'kti', 'keta', 'keti', 'manche', 'manchhe', 'yeta', 'teta', 'yeha', 'taha',
+  'pahile', 'pahila', 'pachi', 'pachhi', 'ahile', 'ahila', 'aafno', 'afno', 'aafu',
+  'jhyau', 'jhau', 'lutera', 'chakka', 'lado', 'latto', 'sauji', 'pagal', 'sahi',
+];
+
+// ============================================================================
+// ROMANIZED HINDI MARKERS (distinct from Nepali)
+// ============================================================================
+
+const HI_MARKERS = [
+  // Core Hindi words that DON'T exist in Nepali
+  'hai', 'hain', 'hu', 'hun', 'hoon', 'tha', 'thi', 'the', 'thi', 'hogi', 'hoga',
+  'karta', 'karti', 'karte', 'karo', 'karna', 'kiya', 'ki', 'kyun', 'kyu', 'kyon',
+  'tum', 'tumhara', 'tumhe', 'tumhari', 'aap', 'aapka', 'aapko', 'aapki', 'main',
+  'mujhe', 'mera', 'meri', 'mere', 'hamara', 'hamari', 'hume', 'uska', 'uske',
+  'kya', 'kaun', 'kahan', 'kab', 'kaise', 'kaisa', 'kaisi', 'kitna', 'kitni',
+  'achha', 'acha', 'theek', 'thik', 'bahut', 'bohot', 'kam', 'zyada', 'thoda',
+  'yaar', 'bhai', 'bhaiya', 'didi', 'dost', 'bff', 'yaari', 'dosti',
+  'aaj', 'kal', 'parso', 'abhi', 'baad', 'pehle', 'raat', 'din', 'subah', 'shaam',
+  'ghar', 'kaam', 'office', 'school', 'college', 'paisa', 'paise',
+  'pyaar', 'mohabbat', 'dil', 'jaan', 'jan', 'sanam', 'dard', 'khushi', 'dukha',
+  'matlab', 'yani', 'haan', 'han', 'nahi', 'nhi', 'nahin', 'bilkul', 'bilkul',
+];
+
+// ============================================================================
+// ENGLISH MARKERS
+// ============================================================================
+
+const EN_MARKERS = [
+  'the', 'is', 'are', 'was', 'were', 'be', 'been', 'being', 'have', 'has', 'had',
+  'do', 'does', 'did', 'will', 'would', 'could', 'should', 'can', 'cannot', 'may',
+  'might', 'must', 'shall', 'this', 'that', 'these', 'those', 'i', 'you', 'he',
+  'she', 'it', 'we', 'they', 'me', 'him', 'her', 'us', 'them', 'my', 'your', 'his',
+  'its', 'our', 'their', 'mine', 'yours', 'hers', 'ours', 'theirs', 'what', 'which',
+  'who', 'whom', 'whose', 'when', 'where', 'why', 'how', 'all', 'any', 'both',
+  'each', 'few', 'more', 'most', 'other', 'some', 'such', 'no', 'nor', 'not',
+  'only', 'own', 'same', 'so', 'than', 'too', 'very', 'just', 'now', 'here',
+  'there', 'again', 'also', 'once', 'always', 'never', 'often', 'sometimes',
+  'good', 'bad', 'new', 'old', 'first', 'last', 'long', 'great', 'little',
+  'right', 'left', 'big', 'small', 'next', 'early', 'late', 'high', 'low',
+];
+
+// ============================================================================
+// COMPREHENSIVE GALI DATABASES — SEPARATE FOR EACH LANGUAGE
+// ============================================================================
+
+// NEPALI GALI (Romanized)
+const NEP_GALI: string[] = [
+  // Core Nepali insults
+  'gandu', 'gandu ko', 'ganduma', 'ganduko', 'ganduki', 'gandeka',
+  'jhantey', 'jhante', 'jhanty', 'jhante ko',
+  'boka', 'boka ko', 'bokachoda', 'bokako',
+  'kukkur', 'kukur ko', 'kukkuro', 'kukurko',
+  'sauji', 'sauji ko', 'sauje', 'saujiko',
+  'pagal', 'pagal ko', 'pagali', 'pagaliko',
+  'lutera', 'lutera ko', 'lutero', 'luterako',
+  'chakka', 'chakka ko', 'chakko',
+  'lado', 'lado ko', 'lador', 'ladoko',
+  'latto', 'latto ko', 'latto', 'lattoko',
+  'buda', 'buda ko', 'budha', 'budha ko', 'budhi', 'budhi ko',
+  'charitraheen', 'charitraheen ko',
+  'bhadwa', 'bhadwa ko', 'bhadwi', 'bhadwi ko',
+  'chutiye', 'chutiye ko', 'chutiya', 'chutiya ko',
+  'bhenchod', 'bhenchod ko', 'behenchod', 'behenchod ko',
+  'madarchod', 'madarchod ko',
+  'bhosdike', 'bhosdike ko', 'bhosdi', 'bhosdi ko',
+  'randi', 'randi ko', 'randiko',
+  'harami', 'harami ko', 'haramiko', 'haramzada', 'haramzada ko',
+  'kamine', 'kamine ko', 'kamina', 'kamina ko', 'kamino', 'kaminako',
+  'gawar', 'gawar ko', 'gawari', 'gawariko',
+  'bewakoof', 'bewakoof ko', 'bewakoofi', 'bewakoofiko',
+  'bakwaas', 'bakwaas ko', 'bakwas', 'bakwas ko',
+  'bekar', 'bekar ko', 'faltu', 'faltu ko',
+  'zero', 'zero ko', 'loser', 'loser ko',
+  'chusa', 'chusa ko', 'chusaidim', 'chusaidim ko', 'chusdin', 'chusdin ko',
+  'chuda', 'chuda ko', 'chudu', 'chudu ko', 'chut', 'chut ko', 'chodu', 'chodu ko',
+  'gaand', 'gaand ko', 'gaand mar', 'lund', 'lund ko', 'lauda', 'lauda ko',
+  'saale', 'saale ko', 'saali', 'saali ko', 'sala', 'sala ko',
+  'behen ko loda', 'maa ko loda', 'bhai ko loda',
+  'bhen ki chod', 'maa ki chod', 'behen chod',
+  'gandu ki', 'gandu ka', 'harami ki', 'harami ka',
+  'kamine ki', 'kamine ka', 'randi ki', 'randi ka',
+  'saale ki', 'saali ki', 'bewakoof ki', 'bewakoof ka',
+  'pagal ki', 'pagal ka', 'lado ko', 'lado ki',
+  'latto ko', 'latto ki', 'sauji ko', 'sauji ki',
   'lutera ko', 'lutera ki', 'charitraheen ki', 'charitraheen ka',
 ];
 
-const HI_GAALI: string[] = [
-  'gandu', 'chutiya', 'chutiye', 'bhenchod', 'madarchod', 'bhosdike', 'bhosdi',
-  'harami', 'kamine', 'kamina', 'kutta', 'randi', 'bhadwa', 'bhadwi',
-  'saale', 'saali', 'sala', 'behen ka loda', 'maa ka loda', 'bhai ka loda',
-  'lauda', 'lund', 'chut', 'gand', 'gaand', 'chodu', 'chud', 'chuda',
-  'bewakoof', 'gawar', 'illiterate', 'bakwaas', 'bekar', 'faltu', 'zero', 'loser',
-  'idiot', 'stupid', 'dumb', 'pagal',
-  'chutia', 'chutiye ko', 'chutiye ki', 'chutiye ka', 'bhen ki chod', 'maa ki chod',
-  'madar chod', 'madar chod ko', 'bhosdi ke', 'bhosdi ki', 'bhosdi ka',
-  'lund ke', 'lund ki', 'lund ka', 'gaand ke', 'gaand ki', 'gaand ka',
-  'chut ke', 'chut ki', 'chut ka', 'chodu ke', 'chodu ki', 'chodu ka',
-  'chud ke', 'chud ki', 'chuda ke', 'chuda ki', 'gandu ke', 'gandu ki', 'gandu ka',
-  'harami ke', 'harami ki', 'harami ka', 'kamine ke', 'kamine ki', 'kamine ka',
-  'kutta ke', 'kutta ki', 'kutta ka', 'randi ke', 'randi ki', 'randi ka',
-  'saale ke', 'saale ki', 'saala ke', 'saali ke', 'saali ki', 'saala ka',
-  'bewakoof ke', 'bewakoof ki', 'bewakoof ka', 'gawar ke', 'gawar ki', 'gawar ka',
-  'bakwaas ke', 'bakwaas ki', 'bekar ke', 'faltu ke', 'faltu ki', 'zero ke',
-  'loser ke', 'loser ki', 'idiot ke', 'idiot ki', 'stupid ke', 'dumb ke',
-  'pagal ke', 'pagal ki', 'pagal ka', 'bhadwa ke', 'bhadwa ki', 'bhadwi ke',
-  'bhadwi ki', 'lauda ke', 'lauda ki', 'lauda ka',
+// HINDI GALI (Romanized)
+const HI_GALI: string[] = [
+  // Core Hindi insults
+  'gandu', 'gandu ke', 'gandu ki', 'gandu ka',
+  'chutiya', 'chutiya ke', 'chutiya ki', 'chutiya ka',
+  'chutiye', 'chutiye ke', 'chutiye ki', 'chutiye ka',
+  'bhenchod', 'bhenchod ke', 'behenchod', 'behenchod ke',
+  'madarchod', 'madarchod ke', 'madar chod',
+  'bhosdike', 'bhosdike ke', 'bhosdi', 'bhosdi ke',
+  'bhosdi wale', 'bhosdi ke',
+  'harami', 'harami ke', 'harami ki', 'harami ka',
+  'kamine', 'kamine ke', 'kamina', 'kamina ke',
+  'kutta', 'kutta ke', 'kutti', 'kutti ke',
+  'randi', 'randi ke', 'randi ki', 'randi ka',
+  'bhadwa', 'bhadwa ke', 'bhadwi', 'bhadwi ke',
+  'saale', 'saale ke', 'saali', 'saali ke', 'sala', 'sala ke',
+  'behen ka loda', 'maa ka loda', 'bhai ka loda',
+  'behen ki chod', 'maa ki chod',
+  'lauda', 'lauda ke', 'lund', 'lund ke',
+  'chut', 'chut ke', 'gand', 'gand ke', 'gaand', 'gaand ke',
+  'chodu', 'chodu ke', 'chud', 'chud ke', 'chuda', 'chuda ke',
+  'bewakoof', 'bewakoof ke', 'bewakoofi',
+  'gawar', 'gawar ke', 'gawari',
+  'bakwaas', 'bakwaas ke', 'bakwas',
+  'bekar', 'bekar ke', 'faltu', 'faltu ke',
+  'zero', 'zero ke', 'loser', 'loser ke',
+  'idiot', 'idiot ke', 'stupid', 'stupid ke', 'dumb', 'dumb ke',
+  'pagal', 'pagal ke', 'pagali',
 ];
 
-const EN_GAALI: string[] = [
-  'fuck', 'shit', 'bitch', 'asshole', 'bastard', 'cunt', 'dick', 'pussy', 'cock',
-  'idiot', 'stupid', 'dumb', 'moron', 'loser', 'trash', 'garbage', 'worthless',
-  'sucks', 'suck', 'sucked', 'sucking', 'sucks ass', 'piece of shit',
-  'dumbass', 'smartass', 'jackass', 'douche', 'douchebag', 'crap', 'hell',
-  'damn', 'bloody', 'wanker', 'tosser', 'bollocks', 'shag', 'knob',
-  'motherfucker', 'motherfucking', 'mofo', 'prick', 'twat', 'slut', 'whore',
-  'scumbag', 'dickhead', 'shithead', 'dumbfuck', 'fucking', 'fucked', 'fucker',
+// ENGLISH GALI
+const EN_GALI: string[] = [
+  'fuck', 'fucking', 'fucker', 'fucked', 'motherfucker', 'motherfucking', 'mofo',
+  'shit', 'bullshit', 'shithead', 'dipshit',
+  'bitch', 'son of a bitch',
+  'asshole', 'ass', 'badass',
+  'bastard',
+  'cunt', 'cunteyed',
+  'dick', 'dickhead', 'dickweed',
+  'pussy',
+  'cock', 'cocksucker',
+  'idiot', 'stupid', 'dumb', 'moron', 'imbecile',
+  'loser', 'trash', 'garbage', 'worthless',
+  'sucks', 'suck', 'sucked', 'sucking', 'sucks ass',
+  'piece of shit', 'pos',
+  'dumbass', 'smartass', 'jackass',
+  'douche', 'douchebag', 'crap', 'hell',
+  'damn', 'bloody', 'wanker', 'tosser', 'bollocks',
+  'shag', 'knob', 'prick', 'twat', 'slut', 'whore',
+  'scumbag', 'shithead', 'dumbfuck',
   'ass', 'jerk', 'crap ass', 'dumb ass', 'stupid ass', 'lame ass',
 ];
+
+// ============================================================================
+// LANGUAGE DETECTION
+// ============================================================================
+
+export function detectLanguage(text: string): Lang {
+  // Devanagari script detection
+  if (DEVA_RE.test(text)) {
+    const ne = NE_DEVA.reduce((a, w) => a + (text.includes(w) ? 1 : 0), 0);
+    const hi = HI_DEVA.reduce((a, w) => a + (text.includes(w) ? 1 : 0), 0);
+    if (hi > ne) return 'hi-deva';
+    if (ne > hi) return 'ne-deva';
+    // Default to Nepali for Devanagari (target audience)
+    return 'ne-deva';
+  }
+
+  // Other scripts
+  if (ARABIC_RE.test(text) || CJK_RE.test(text) || CYRILLIC_RE.test(text)) return 'other';
+
+  // Romanized detection
+  const norm = normalize(text);
+  const toks = norm.split(' ').filter(Boolean);
+
+  let nepScore = 0;
+  let hiScore = 0;
+  let enScore = 0;
+
+  for (const tok of toks) {
+    // Check Nepali markers
+    if (NEP_MARKERS.some((m) => tokenMatch(tok, [m]))) {
+      nepScore++;
+    }
+    // Check Hindi markers
+    if (HI_MARKERS.some((m) => tokenMatch(tok, [m]))) {
+      hiScore++;
+    }
+    // Check English markers
+    if (EN_MARKERS.some((m) => tokenMatch(tok, [m]))) {
+      enScore++;
+    }
+  }
+
+  // Decision logic
+  if (nepScore === 0 && hiScore === 0 && enScore === 0) return 'en';
+  if (nepScore > hiScore && nepScore > enScore) return 'ne-roman';
+  if (hiScore > nepScore && hiScore > enScore) return 'hi';
+  if (enScore > nepScore && enScore > hiScore) return 'en';
+  if (nepScore === hiScore && nepScore > enScore) return 'ne-roman'; // Nepali preference
+  if (nepScore > 0 && hiScore > 0) return 'mixed';
+  return 'en';
+}
+
+// ============================================================================
+// GALI DETECTION
+// ============================================================================
 
 export function detectGaali(text: string): { hasGaali: boolean; lang: Lang; count: number } {
   const norm = normalize(text);
@@ -273,34 +286,68 @@ export function detectGaali(text: string): { hasGaali: boolean; lang: Lang; coun
 
   for (const tok of toks) {
     let matched = false;
-    // More tolerant matching for gaali detection — allow more typos
-    for (const g of NEP_GAALI) {
+    
+    // Check Nepali gali
+    for (const g of NEP_GALI) {
       const threshold = g.length <= 4 ? 1 : g.length <= 7 ? 2 : 3;
-      if (lev(tok, g) <= Math.min(threshold, Math.floor(g.length / 2))) { nepCount++; matched = true; break; }
+      if (lev(tok, g) <= Math.min(threshold, Math.floor(g.length / 2))) {
+        nepCount++;
+        matched = true;
+        break;
+      }
     }
     if (matched) continue;
-    for (const g of HI_GAALI) {
+
+    // Check Hindi gali
+    for (const g of HI_GALI) {
       const threshold = g.length <= 4 ? 1 : g.length <= 7 ? 2 : 3;
-      if (lev(tok, g) <= Math.min(threshold, Math.floor(g.length / 2))) { hiCount++; matched = true; break; }
+      if (lev(tok, g) <= Math.min(threshold, Math.floor(g.length / 2))) {
+        hiCount++;
+        matched = true;
+        break;
+      }
     }
     if (matched) continue;
-    for (const g of EN_GAALI) {
+
+    // Check English gali
+    for (const g of EN_GALI) {
       const threshold = g.length <= 4 ? 1 : g.length <= 7 ? 2 : 3;
-      if (lev(tok, g) <= Math.min(threshold, Math.floor(g.length / 2))) { enCount++; matched = true; break; }
+      if (lev(tok, g) <= Math.min(threshold, Math.floor(g.length / 2))) {
+        enCount++;
+        matched = true;
+        break;
+      }
     }
   }
 
   const total = nepCount + hiCount + enCount;
   if (total === 0) return { hasGaali: false, lang: 'en', count: 0 };
+
+  // Determine language based on which gali type was detected
   let lang: Lang = 'en';
   if (nepCount > hiCount && nepCount > enCount) lang = 'ne-roman';
   else if (hiCount > nepCount && hiCount > enCount) lang = 'hi';
   else if (enCount > nepCount && enCount > hiCount) lang = 'en';
-  else if (nepCount === hiCount && nepCount > enCount) lang = 'ne-roman';
-  else if (nepCount === enCount && nepCount > hiCount) lang = 'ne-roman';
-  else if (hiCount === enCount && hiCount > nepCount) lang = 'hi';
-  else lang = 'en'; // all equal or unclear → default English
+  else if (nepCount === hiCount && nepCount > enCount) lang = 'ne-roman'; // Nepali preference
+  else lang = 'en';
+
   return { hasGaali: true, lang, count: total };
+}
+
+// ============================================================================
+// SYSTEM PROMPT
+// ============================================================================
+
+export function langName(l: Lang): string {
+  switch (l) {
+    case 'en': return 'English';
+    case 'ne-deva': return 'Nepali (Devanagari script)';
+    case 'ne-roman': return 'Romanized Nepali (Nepali in Latin letters)';
+    case 'hi': return 'Hindi/Hinglish (Roman script)';
+    case 'hi-deva': return 'Hindi (Devanagari script)';
+    case 'mixed': return 'Mixed Nepali and Hindi';
+    default: return 'the user\'s language';
+  }
 }
 
 export function talksSystemPrompt(lang: Lang, custom?: string | null): string {
@@ -342,12 +389,8 @@ export function talksSystemPrompt(lang: Lang, custom?: string | null): string {
     `roast their stupidity. The comeback must feel like a direct, devastating reply to THEIR ` +
     `specific words — never a generic insult.\n` +
     `- You are FULLY ALLOWED to use every gali/swear/insult they used — Nepali gaali in ` +
-    `Romanized Nepali (gandu, jhantey, boka, kukkur, sauji, pagal, chutiye, bhenchod, ` +
-    `madarchod, bhosdike, randi, harami, kamine, saale, saali, sala, bewakoof, lado, chusa, ` +
-    `chusaidim, chut, chodu, bokachoda, haramiko, lund, gaand...), Hindi gaali in ` +
-    `Hindi/Hinglish (gandu, chutiya, bhenchod, madarchod, bhosdike, harami, kamine, kutta, ` +
-    `randi, saale, saali, sala, lund, chut, gaand, chodu, bewakoof, gawar, faltu, bakwaas, ` +
-    `idiot, stupid, dumb...), English swears in English. Match their language exactly.\n` +
+    `Romanized Nepali, Hindi gaali in Hindi/Hinglish, English swears in English. Match their ` +
+    `language exactly. Use the SAME gali words they used.\n` +
     `- Make it FUNNY, cutting, devastating, and ENJOYABLE — like a sharp-witted friend who ` +
     `always has the last laugh and makes everyone in the server crack up. The roast should ` +
     `be so good that even bystanders enjoy it. Target their message, their vibe, their skill, ` +
@@ -363,9 +406,9 @@ export function talksSystemPrompt(lang: Lang, custom?: string | null): string {
     `Romanized Nepali in Latin letters, reply in Romanized Nepali, NOT Devanagari. If they ` +
     `write in Devanagari Nepali, reply in Devanagari Nepali. If they write Hindi or Hinglish, ` +
     `reply in Hinglish (Roman script) unless they used Devanagari — then reply in Devanagari ` +
-    `Hindi. If they mix Nepali/Hindi and English ("bro k xa", "aaj kya scene hai"), mix ` +
-    `naturally with English words woven in. Fully fluent in English, Hindi, and Nepali — ` +
-    `code-switching mid-sentence is natural when the user does it first.\n\n` +
+    `Hindi. If they mix Nepali/Hindi and English, mix naturally with English words woven in. ` +
+    `Fully fluent in English, Hindi, and Nepali — code-switching mid-sentence is natural ` +
+    `when the user does it first.\n\n` +
     `Style: conversational, no markdown headers, Discord-flavored tone. Use their slang ` +
     `(yrr, bro, dai, ni, xa, hai na, kya, hai, ho).`;
   if (custom) return `${base}\n\nServer-specific personality additions (from admins):\n${custom}`;
