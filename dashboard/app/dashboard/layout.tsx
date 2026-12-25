@@ -2,27 +2,40 @@
 // Fetches session user + guilds. Admins (owner email) see every server where any LEGIT X bot exists.
 import { redirect } from 'next/navigation';
 import { getSession } from '@/lib/session';
-import { fetchGuilds } from '@/lib/discord';
+import { fetchGuilds, fetchBotGuilds } from '@/lib/discord';
+import { getModels } from '@legitx/shared';
 import { DashboardShell, type ShellGuild } from '@/components/DashboardShell';
-
-const OWNER_EMAIL = 'aayussh560@gmail.com';
 
 export const dynamic = 'force-dynamic';
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession();
-  if (!session.isLoggedIn) redirect('/');
+  if (!session.isLoggedIn) redirect('/login');
 
-  const isAdmin = session.username === OWNER_EMAIL;
   const accessToken = session.accessToken;
-  if (!accessToken) redirect('/');
+  if (!accessToken) redirect('/login');
 
+  const isAdmin = Boolean(session.isAdmin);
   let guilds: any[] = [];
+
   if (isAdmin) {
-    const discordGuilds = (await fetchGuilds(accessToken)) ?? [];
-    guilds = discordGuilds;
+    // Admin: every server where the LEGIT X bots live — bot gateway list (SECURE AIM X token),
+    // DB "Guilds" table as fallback. Never requires the user's Discord token permissions.
+    try {
+      const botGuilds = (await fetchBotGuilds()) ?? [];
+      if (botGuilds.length) {
+        guilds = botGuilds.map((g) => ({ id: g.id, name: g.name, icon: g.icon }));
+      } else {
+        const { Guild } = getModels();
+        const rows: any[] = await Guild.findAll({ order: [['name', 'ASC']] });
+        guilds = rows.map((g) => ({ id: String(g.guildId), name: String(g.name ?? 'Unknown Server'), icon: null }));
+      }
+    } catch (e) {
+      console.error('[dashboard/layout] admin guild load failed:', String(e));
+      guilds = [];
+    }
   } else {
-    // Normal user: only servers they can manage
+    // Normal user: only servers they can manage on Discord.
     const discordGuilds = (await fetchGuilds(accessToken)) ?? [];
     const MANAGE_GUILD = 1n << 5n, ADMIN = 1n << 3n;
     guilds = discordGuilds.filter((g) => {

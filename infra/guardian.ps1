@@ -26,7 +26,15 @@ function Write-GuardianLog($msg) {
     Write-Host "$ts | $msg"
 }
 
-Write-GuardianLog '[guardian] 24/7 DAEMON STARTED — all bots forced online'
+Write-GuardianLog '[guardian] 24/7 DAEMON STARTED - all bots forced online'
+
+# Clean restart: when the guardian itself (re)starts, kill any old bot processes first so new code loads.
+Get-CimInstance Win32_Process -Filter "Name='node.exe'" -ErrorAction SilentlyContinue |
+    Where-Object { $_.CommandLine -and $_.CommandLine -match 'apps\\(secure-aim-x|aim-music|aim-stay|aim-talks)\\src\\index' } |
+    ForEach-Object {
+        try { Stop-Process -Id $_.ProcessId -Force -ErrorAction Stop; Write-GuardianLog "[guardian] stopped old node $($_.ProcessId)" } catch { }
+    }
+Start-Sleep -Seconds 2
 
 while ($true) {
     foreach ($bot in $bots) {

@@ -32,7 +32,7 @@ export default function AimTalksPage() {
           <div className="flex items-center justify-between px-6 py-4">
             <div>
               <h1 className="font-display font-bold text-xl">Aim Talks</h1>
-              <p className="text-text-muted text-sm">Groq-powered AI chatbot — trilingual EN / हिंदी / नेपáli with roast-back</p>
+              <p className="text-text-muted text-sm">Groq-powered AI chatbot — English / Romanized Nepali / नेपाली with roast-back</p>
             </div>
             <Link href="/api/auth/login" className="px-4 py-2 rounded-lg bg-accent text-[#0a0a0f] font-bold text-sm hover:bg-accent-hover transition-colors">
               Reconnect Discord
@@ -127,7 +127,7 @@ export default function AimTalksPage() {
                 <div className="flex items-center justify-between p-3 border border-border rounded-lg">
                   <div>
                     <p className="font-medium text-text-primary">Supported</p>
-                    <p className="text-[11px] text-text-muted">EN · हिंदी · नेपाली · Romanized</p>
+                    <p className="text-[11px] text-text-muted">EN · Nepali · Romanized</p>
                   </div>
                   <span className="badge badge-green">5 locales</span>
                 </div>

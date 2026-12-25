@@ -1,8 +1,6 @@
 // language: TypeScript, dashboard — login page with BOTH Discord OAuth and Admin email/password
-import { redirect } from 'next/navigation';
-import Link from 'next/link';
-
-export const dynamic = 'force-dynamic';
+'use client';
+// Client component — the admin form uses onSubmit; a server component here crashed /login with HTTP 500.
 
 export default function Login() {
   return (
@@ -44,11 +42,11 @@ export default function Login() {
                 const form = e.currentTarget as HTMLFormElement;
                 const fd = new FormData(form);
                 const email = fd.get('email') as string;
-                const pass = fd.get('pass') as string;
+                const password = fd.get('pass') as string;
                 const r = await fetch('/api/auth/admin-login', {
                   method: 'POST',
                   headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ email, pass }),
+                  body: JSON.stringify({ email, password }),
                 });
                 if (r.ok) {
                   window.location.href = '/bots';

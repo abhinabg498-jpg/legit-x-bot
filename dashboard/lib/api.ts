@@ -41,7 +41,8 @@ export async function guardApi<T = Record<string, unknown>>(
     }
   }
   // guild permission (server-side verification against Discord API)
-  if (guildId) {
+  // Root admin bypasses Discord permission checks — admin has access to every server.
+  if (guildId && !session.isAdmin) {
     const guild = await canManageGuild(session.accessToken, guildId);
     if (!guild) {
       return { ok: false, response: NextResponse.json({ error: 'No access to this guild' }, { status: 403 }) };

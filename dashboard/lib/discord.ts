@@ -85,6 +85,23 @@ export async function fetchGuilds(accessToken: string): Promise<DiscordGuild[] |
   return res.json();
 }
 
+/**
+ * Bot-side guild list — used by the root admin portal to see EVERY server
+ * where the LEGIT X bots live (no user OAuth token involved).
+ * Uses the SECURE AIM X bot token (present in production env), falling back to AIM STAY.
+ */
+export async function fetchBotGuilds(): Promise<DiscordGuild[] | null> {
+  const token = process.env.SECURE_AIM_X_TOKEN || process.env.AIM_STAY_TOKEN || process.env.AIM_MUSIC_TOKEN || process.env.AIM_TALKS_TOKEN;
+  if (!token) return null;
+  const res = await fetch(`${DISCORD_API}/users/@me/guilds`, { headers: { Authorization: `Bot ${token}` } });
+  if (!res.ok) return null;
+  const data = await res.json().catch(() => null);
+  if (!Array.isArray(data)) return null;
+  return data.map((g: { id: string; name: string; icon: string | null; owner?: boolean; permissions?: string }) => ({
+    id: g.id, name: g.name, icon: g.icon ?? null, owner: Boolean(g.owner), permissions: g.permissions ?? '0',
+  }));
+}
+
 /** Verify server-side that the user can manage this guild (ADMIN or MANAGE_GUILD). */
 export async function canManageGuild(accessToken: string, guildId: string): Promise<DiscordGuild | null> {
   const guilds = await fetchGuilds(accessToken);

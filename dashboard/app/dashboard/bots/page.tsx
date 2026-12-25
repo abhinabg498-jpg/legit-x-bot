@@ -26,7 +26,7 @@ const BOT_CATALOG = [
   },
   {
     botId: 'aim-talks', name: 'AIM TALKS', icon: Bot, color: 'text-blue-400', bg: 'bg-blue-400/10',
-    desc: 'Trilingual AI chatbot — EN / हिंदी / नेपाली. Mention, reply, DM, chat-mode channels with roast-back.',
+    desc: 'AI chatbot — English / Romanized Nepali / नेपाली. Mention, reply, DM, chat-mode channels with roast-back.',
     commands: ['@mention', 'reply to messages', 'DM chat', 'chat-mode channels'],
   },
 ];

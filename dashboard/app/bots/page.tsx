@@ -11,31 +11,31 @@ const BOTS = [
     iconKey: 'zap',
     color: 'text-accent',
     desc: 'AI security guard — mass-mention protection, anti-nuke, auto-mod, tickets',
-    route: '/dashboard/secure-aim-x',
+    route: '/dashboard/bots/secure-aim-x',
   },
   {
-    id: 'aim-stays',
-    name: 'AIM STAYS',
+    id: 'aim-stay',
+    name: 'AIM STAY',
     iconKey: 'users',
     color: 'text-emerald-400',
-    desc: '24/7 voice presence & screen share — never leaves your VC',
-    route: '/dashboard/aim-stays',
+    desc: '24/7 voice presence — stays in your VC and auto-reconnects',
+    route: '/dashboard/bots/aim-stay',
   },
   {
     id: 'aim-music',
     name: 'AIM MUSIC',
     iconKey: 'music',
     color: 'text-purple-400',
-    desc: '24/7 music player — queues, filters, DJ controls, radio mode',
-    route: '/dashboard/aim-music',
+    desc: '24/7 online music player — queues, filters, DJ controls, radio mode',
+    route: '/dashboard/bots/aim-music',
   },
   {
     id: 'aim-talks',
     name: 'AIM TALKS',
     iconKey: 'bot',
     color: 'text-blue-400',
-    desc: 'Trilingual AI chatbot — EN / हिंदी / नेपाली with roast-back',
-    route: '/dashboard/aim-talks',
+    desc: 'AI chatbot — English, Romanized Nepali & Nepali (Devanagari) with unlimited roast-back',
+    route: '/dashboard/bots/aim-talks',
   },
 ];
 
@@ -73,7 +73,7 @@ export default async function BotsHub() {
             <ol className="list-decimal list-inside text-white/60 text-sm space-y-2">
               <li>You're already logged in — select any bot card above to open its dashboard.</li>
               <li>To add a bot to a new server, use the <strong>Invite</strong> button inside each bot's dashboard.</li>
-              <li>Each bot has its own dedicated route: /dashboard/secure-aim-x, /dashboard/aim-stays, /dashboard/aim-music, /dashboard/aim-talks.</li>
+              <li>Each bot has its own dashboard: /dashboard/bots/secure-aim-x, /dashboard/bots/aim-stay, /dashboard/bots/aim-music, /dashboard/bots/aim-talks.</li>
             </ol>
           </div>
         </main>

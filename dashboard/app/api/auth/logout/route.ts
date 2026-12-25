@@ -4,10 +4,11 @@ export const dynamic = 'force-dynamic';
 import { NextResponse } from 'next/server';
 import { getSession } from '@/lib/session';
 
-export async function GET() {
+export async function GET(req: Request) {
   const session = await getSession();
   session.destroy();
-  return NextResponse.redirect(new URL('/login', new URL('http://localhost').origin));
+  // Absolute URL built from the request origin — never hardcode localhost in production.
+  return NextResponse.redirect(new URL('/login', new URL(req.url).origin));
 }
 
 export async function POST() {

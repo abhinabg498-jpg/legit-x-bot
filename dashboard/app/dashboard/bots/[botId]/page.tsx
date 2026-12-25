@@ -31,7 +31,7 @@ const BOT_DETAILS: Record<string, {
   },
   'aim-talks': {
     name: 'AIM TALKS', icon: Bot, color: 'text-blue-400', bg: 'bg-blue-400/10',
-    desc: 'Trilingual AI chatbot (EN / हिंदी / नेपाली). Mention, reply, DM, chat-mode channels with roast-back.',
+    desc: 'AI chatbot (English / Romanized Nepali / नेपाली). Mention, reply, DM, chat-mode channels with roast-back.',
     category: 'AI', version: '1.3.0', prefix: '@mention',
   },
 };
@@ -108,7 +108,7 @@ export default function BotPage() {
         actions={
           <div className="flex gap-2">
             <Link
-              href={`/dashboard/guild`}
+              href={`/dashboard/servers`}
               className="px-4 py-2 rounded-lg bg-surface border border-border text-[12px] font-medium hover:bg-elevated transition-colors"
             >
               <Server size={14} /> Servers

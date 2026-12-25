@@ -33,7 +33,8 @@ export class AiProvider {
 
   async chat(messages: ChatMessage[], opts: { temperature?: number; maxTokens?: number; json?: boolean } = {}): Promise<AiResult> {
     const start = Date.now();
-    const attempt = async (baseUrl: string, apiKey: string | null): Promise<AiResult> => {
+    // gpt-oss models are reasoning models — "low" keeps replies fast and avoids empty content.
+    const attempt = async (baseUrl: string, apiKey: string | null, model: string): Promise<AiResult> => {
       if (!apiKey) throw new Error('no API key configured');
       const ctrl = new AbortController();
       const t = setTimeout(() => ctrl.abort(), 30_000);
@@ -42,10 +43,11 @@ export class AiProvider {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
           body: JSON.stringify({
-            model: this.cfg.model,
+            model,
             messages,
             temperature: opts.temperature ?? this.cfg.temperature ?? 0.7,
             max_tokens: opts.maxTokens ?? 1024,
+            ...(/gpt-oss/i.test(model) ? { reasoning_effort: 'low' } : {}),
             ...(opts.json ? { response_format: { type: 'json_object' } } : {}),
           }),
           signal: ctrl.signal,
@@ -61,7 +63,7 @@ export class AiProvider {
         };
         const content = data.choices?.[0]?.message?.content ?? '';
         return {
-          ok: true, content, model: this.cfg.model,
+          ok: true, content, model,
           promptTokens: data.usage?.prompt_tokens,
           completionTokens: data.usage?.completion_tokens,
           latencyMs: Date.now() - start,
@@ -73,20 +75,29 @@ export class AiProvider {
 
     let result: AiResult | null = null;
     let lastErr = '';
-    for (const [url, key] of [
+    // Model fallback: if the primary Groq model is down/rate-limited, try a sibling on the same key.
+    const models = [this.cfg.model];
+    if (/gpt-oss-120b/i.test(this.cfg.model)) models.push('openai/gpt-oss-20b');
+    const keys = [
       [this.cfg.baseUrl, this.cfg.apiKey],
       [this.cfg.fallbackBaseUrl ?? '', this.cfg.fallbackApiKey ?? null],
-    ] as const) {
+    ] as const;
+    outer: for (const [url, key] of keys) {
       if (!url) continue;
-      for (let attemptNo = 0; attemptNo < 2; attemptNo++) {
-        try {
-          result = await attempt(url, key);
-          await this.logUsage(true, result, null);
-          return result;
-        } catch (e) {
-          lastErr = e instanceof Error ? e.message : String(e);
-          log.warn('ai attempt failed', { url: hostOf(url), attempt: attemptNo, error: lastErr });
-          if (attemptNo === 0) await new Promise((r) => setTimeout(r, 800)); // brief backoff
+      for (const model of models) {
+        for (let attemptNo = 0; attemptNo < 2; attemptNo++) {
+          try {
+            result = await attempt(url, key, model);
+            await this.logUsage(true, result, null);
+            return result;
+          } catch (e) {
+            lastErr = e instanceof Error ? e.message : String(e);
+            log.warn('ai attempt failed', { url: hostOf(url), model, attempt: attemptNo, error: lastErr });
+            // Rate limits / bad requests won't fix by hammering again — move to the next key.
+            const status = Number((/upstream (\d{3})/.exec(lastErr) ?? [])[1] ?? 0);
+            if (status >= 400 && status < 500 && status !== 408) continue outer;
+            if (attemptNo === 0) await new Promise((r) => setTimeout(r, 800)); // brief backoff
+          }
         }
       }
     }

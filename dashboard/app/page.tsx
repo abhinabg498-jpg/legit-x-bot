@@ -42,7 +42,7 @@ const botList = [
   { id: 'secure-aim-x', name: 'SECURE AIM X', route: '/dashboard/secure-aim-x', color: 'from-red-500 to-orange-500', desc: 'AI security guard — mass-mention protection, anti-nuke, auto-mod', stats: '24/7 Protection' },
   { id: 'aim-music', name: 'AIM MUSIC', route: '/dashboard/aim-music', color: 'from-purple-500 to-pink-500', desc: '24/7 music player — YouTube streaming, queues, DJ controls', stats: 'Unlimited Music' },
   { id: 'aim-stay', name: 'AIM STAY', route: '/dashboard/aim-stays', color: 'from-emerald-500 to-teal-500', desc: 'Permanent voice presence — never leaves your voice channel', stats: 'Always Online' },
-  { id: 'aim-talks', name: 'AIM TALKS', route: '/dashboard/aim-talks', color: 'from-blue-500 to-cyan-500', desc: 'Trilingual AI chatbot — EN / हिंदी / नेपाली with roast-back', stats: 'Smart AI' },
+  { id: 'aim-talks', name: 'AIM TALKS', route: '/dashboard/aim-talks', color: 'from-blue-500 to-cyan-500', desc: 'AI chatbot — English, Romanized Nepali & नेपाली with roast-back', stats: 'Smart AI' },
 ];
 
 const features = [
@@ -51,7 +51,7 @@ const features = [
   { icon: '📊', title: 'Live Analytics', desc: 'Real-time bot health, security events, and activity feeds' },
   { icon: '🎵', title: 'Music Streaming', desc: 'YouTube integration with queue management and filters' },
   { icon: '🌐', title: 'Multi-Server', desc: 'Manage every server from one unified dashboard' },
-  { icon: '🤖', title: 'Trilingual AI', desc: 'English, Hindi, Nepali with cultural context awareness' },
+  { icon: '🤖', title: 'Bilingual AI', desc: 'English and Nepali (Romanized + Devanagari) with cultural context awareness' },
 ];
 
 export default function Home() {
@@ -80,12 +80,12 @@ export default function Home() {
     e.preventDefault();
     const form = e.currentTarget as HTMLFormElement;
     const email = (form.elements.namedItem('email') as HTMLInputElement).value;
-    const pass = (form.elements.namedItem('pass') as HTMLInputElement).value;
+    const password = (form.elements.namedItem('pass') as HTMLInputElement).value;
     setLoginError('');
     const r = await fetch('/api/auth/admin-login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, pass }),
+      body: JSON.stringify({ email, password }),
     });
     if (r.ok) {
       window.location.href = '/bots';
