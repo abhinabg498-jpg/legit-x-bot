@@ -8,8 +8,7 @@
     "apps/secure-aim-x",
     "apps/aim-music",
     "apps/aim-stay",
-    "apps/aim-talks",
-    "dashboard"
+    "apps/aim-talks"
   ],
   "scripts": {
     "setup": "node scripts/setup.mjs",
