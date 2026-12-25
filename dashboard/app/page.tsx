@@ -1,37 +1,67 @@
-// language: TypeScript, dashboard — LEGIT X BOTS landing page (inline SVGs, clickable buttons)
+// language: TypeScript, dashboard — LEGIT X BOTS premium landing page
+// High-end design with animations, glassmorphism, dynamic elements, premium fonts
 'use client';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { motion, AnimatePresence } from 'framer-motion';
 
-const ICON_SVG: Record<string, string> = {
-  shield: `<svg className="w-16 h-16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>`,
-  zap: `<svg className="w-22 h-22" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>`,
-  music: `<svg className="w-22 h-22" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2" /></svg>`,
-  users: `<svg className="w-22 h-22" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" /></svg>`,
-  bot: `<svg className="w-22 h-22" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>`,
-  lock: `<svg className="w-18 h-18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>`,
-  arrowRight: `<svg className="w-18 h-18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg>`,
-  zap2: `<svg className="w-18 h-18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>`,
-  activity: `<svg className="w-18 h-18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2m0 0h12a2 2 0 012 2v1a2 2 0 012 2v0" /></svg>`,
-  globe: `<svg className="w-18 h-18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 019-9" /></svg>`,
-  mail: `<svg className="w-18 h-18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 8l7.89 5.26a2 2 0 002.22-2L11 8H3zm10.89 0L7.11 13.74a2 2 0 00-2.22 2L3 18h18l-2.89-1.79a2 2 0 00-2.22-2H13z" /></svg>`,
-  terminal: `<svg className="w-18 h-18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" /></svg>`,
-  wifi: `<svg className="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 12.364a3.544 3.544 0 013.458-3.458L10.071 8h3.858L15.458 8.906A3.544 3.544 0 0119 12.364A3.544 3.544 0 0115.458 15.82L13.929 17h3.858l1.387-1.456A5.544 5.544 0 0019 6.364A5.544 5.544 0 0013.458.91l-1.386 1.456L9.543 4H5.686L4.272 5.454A5.544 5.544 0 005 12.364z" /></svg>`,
-};
+// Premium SVG Logo Component
+const Logo = ({ className = '' }: { className?: string }) => (
+  <svg className={className} viewBox="0 0 200 50" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="logoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stopColor="#E31B2F" />
+        <stop offset="50%" stopColor="#FF3347" />
+        <stop offset="100%" stopColor="#FF6B35" />
+      </linearGradient>
+      <filter id="glow">
+        <feGaussianBlur stdDeviation="2" result="coloredBlur"/>
+        <feMerge>
+          <feMergeNode in="coloredBlur"/>
+          <feMergeNode in="SourceGraphic"/>
+        </feMerge>
+      </filter>
+    </defs>
+    {/* Shield icon */}
+    <path d="M25 8L10 15v10c0 11 6.5 18.5 15 21 8.5-2.5 15-10 15-21V15L25 8z" 
+          fill="url(#logoGrad)" filter="url(#glow)" opacity="0.9"/>
+    <path d="M25 12l-10 4.5v7c0 8 4.5 13.5 10 15.5 5.5-2 10-7.5 10-15.5v-7L25 12z" 
+          fill="#0a0a0f" opacity="0.3"/>
+    {/* LX text */}
+    <text x="55" y="32" fontFamily="var(--font-display), sans-serif" fontSize="24" fontWeight="700" 
+          fill="url(#logoGrad)" letterSpacing="-0.5">LX</text>
+    {/* BOTS text */}
+    <text x="95" y="32" fontFamily="var(--font-display), sans-serif" fontSize="24" fontWeight="700" 
+          fill="#FFFFFF" letterSpacing="-0.5">BOTS</text>
+    {/* Accent line */}
+    <rect x="55" y="38" width="85" height="2" rx="1" fill="url(#logoGrad)" opacity="0.6"/>
+  </svg>
+);
 
 const botList = [
-  { id: 'secure-aim-x', name: 'SECURE AIM X', route: '/dashboard/secure-aim-x', iconKey: 'shield', color: 'text-accent', desc: 'AI security guard — mass-mention protection, anti-nuke, auto-mod' },
-  { id: 'aim-music', name: 'AIM MUSIC', route: '/dashboard/aim-music', iconKey: 'music', color: 'text-purple-400', desc: '24/7 music player — YouTube streaming, queues, DJ controls' },
-  { id: 'aim-stay', name: 'AIM STAY', route: '/dashboard/aim-stays', iconKey: 'users', color: 'text-emerald-400', desc: 'Permanent voice presence — never leaves your voice channel' },
-  { id: 'aim-talks', name: 'AIM TALKS', route: '/dashboard/aim-talks', iconKey: 'bot', color: 'text-blue-400', desc: 'Trilingual AI chatbot — EN / हिंदी / नेपाली with roast-back' },
+  { id: 'secure-aim-x', name: 'SECURE AIM X', route: '/dashboard/secure-aim-x', color: 'from-red-500 to-orange-500', desc: 'AI security guard — mass-mention protection, anti-nuke, auto-mod', stats: '24/7 Protection' },
+  { id: 'aim-music', name: 'AIM MUSIC', route: '/dashboard/aim-music', color: 'from-purple-500 to-pink-500', desc: '24/7 music player — YouTube streaming, queues, DJ controls', stats: 'Unlimited Music' },
+  { id: 'aim-stay', name: 'AIM STAY', route: '/dashboard/aim-stays', color: 'from-emerald-500 to-teal-500', desc: 'Permanent voice presence — never leaves your voice channel', stats: 'Always Online' },
+  { id: 'aim-talks', name: 'AIM TALKS', route: '/dashboard/aim-talks', color: 'from-blue-500 to-cyan-500', desc: 'Trilingual AI chatbot — EN / हिंदी / नेपाली with roast-back', stats: 'Smart AI' },
+];
+
+const features = [
+  { icon: '🛡️', title: 'Advanced Security', desc: 'AI-powered threat detection with real-time protection' },
+  { icon: '⚡', title: 'Instant Deployment', desc: 'Commands register globally the moment you enable them' },
+  { icon: '📊', title: 'Live Analytics', desc: 'Real-time bot health, security events, and activity feeds' },
+  { icon: '🎵', title: 'Music Streaming', desc: 'YouTube integration with queue management and filters' },
+  { icon: '🌐', title: 'Multi-Server', desc: 'Manage every server from one unified dashboard' },
+  { icon: '🤖', title: 'Trilingual AI', desc: 'English, Hindi, Nepali with cultural context awareness' },
 ];
 
 export default function Home() {
   const [botStatus, setBotStatus] = useState<Record<string, { online: boolean }>>({});
   const [openAdmin, setOpenAdmin] = useState(false);
   const [loginError, setLoginError] = useState('');
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
+    setMounted(true);
     let cancelled = false;
     fetch('/api/bots')
       .then((r) => r.json())
@@ -42,7 +72,7 @@ export default function Home() {
           setBotStatus(map);
         }
       })
-      .catch(() => { /* silent — fallback shows cards without status */ });
+      .catch(() => { /* silent */ });
     return () => { cancelled = true; };
   }, []);
 
@@ -65,164 +95,253 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0a0a0f] text-text-primary selection:bg-accent/30">
+    <div className="min-h-screen bg-[#0a0a0f] text-text-primary selection:bg-accent/30 overflow-x-hidden">
+      {/* Animated background gradient */}
+      <div className="fixed inset-0 -z-10">
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_50%_at_50%_-20%,rgba(227,27,47,0.15),transparent)]" />
+        <div className="absolute top-0 left-1/4 w-96 h-96 bg-accent/5 rounded-full blur-3xl animate-pulse" />
+        <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-purple-500/5 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1s' }} />
+      </div>
+
       {/* Nav */}
-      <nav className="fixed top-0 left-0 right-0 z-40 border-b border-white/10 bg-[#0a0a0f]/90 backdrop-blur">
+      <motion.nav 
+        initial={{ y: -100, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ duration: 0.6, ease: 'easeOut' }}
+        className="fixed top-0 left-0 right-0 z-50 border-b border-white/10 bg-[#0a0a0f]/80 backdrop-blur-xl"
+      >
         <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-accent flex items-center justify-center">
-              <div dangerouslySetInnerHTML={{ __html: ICON_SVG.shield }} />
-            </div>
-            <span className="font-bold text-xl tracking-tight">
-              LEGIT X <span className="text-accent">BOTS</span>
-            </span>
+          <Link href="/" className="flex items-center gap-3 group">
+            <Logo className="h-10 w-auto group-hover:scale-105 transition-transform duration-300" />
           </Link>
           <div className="flex items-center gap-3">
             <Link
               href="/api/auth/login"
-              className="px-4 py-2 rounded-lg border border-white/20 text-white/80 text-[13px] font-medium hover:bg-white/5 transition-colors"
+              className="px-5 py-2.5 rounded-xl border border-white/20 text-white/90 text-[13px] font-medium hover:bg-white/5 hover:border-white/30 transition-all duration-300"
             >
               Login with Discord
             </Link>
             <button
               onClick={() => setOpenAdmin(true)}
-              className="px-4 py-2 rounded-lg bg-accent text-[#0a0a0f] text-[13px] font-bold hover:bg-accent-hover transition-colors shadow-accent-glow"
+              className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-accent to-red-600 text-white text-[13px] font-bold hover:from-accent/90 hover:to-red-600/90 transition-all duration-300 shadow-lg shadow-accent/25 hover:shadow-accent/40"
             >
               Admin Login
             </button>
           </div>
         </div>
-      </nav>
+      </motion.nav>
 
       {/* Hero */}
-      <section className="relative pt-32 pb-20 px-6 max-w-7xl mx-auto overflow-hidden">
-        <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_80%_60%_at_50%_0%,rgba(227,27,47,0.15),transparent)]" />
-        <div className="text-center max-w-4xl mx-auto">
-          <span className="inline-block px-3 py-1 rounded-full bg-accent/10 text-accent text-[11px] font-bold tracking-widest uppercase mb-8 border border-accent/20">
-            LEGIT X BOT ECOSYSTEM
-          </span>
-          <h1 className="font-bold text-5xl md:text-7xl leading-tight tracking-tight mb-6">
-            <span className="text-text-primary">All four bots.</span><br />
-            <span className="text-accent">One premium dashboard.</span><br />
-            <span className="text-white/60">Total control over your server.</span>
-          </h1>
-          <p className="text-white/60 text-lg md:text-xl max-w-[600px] mx-auto mb-10 leading-relaxed">
+      <section className="relative pt-32 pb-20 px-6 max-w-7xl mx-auto">
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.8, delay: 0.2 }}
+          className="text-center max-w-5xl mx-auto"
+        >
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.6, delay: 0.3 }}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-accent/10 border border-accent/20 text-accent text-[11px] font-bold tracking-widest uppercase mb-8"
+          >
+            <span className="relative flex h-2 w-2">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-accent"></span>
+            </span>
+            LEGIT X BOT ECOSYSTEM — LIVE
+          </motion.div>
+          
+          <motion.h1
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, delay: 0.4 }}
+            className="font-bold text-6xl md:text-8xl leading-[1.1] tracking-tight mb-8"
+            style={{ fontFamily: 'var(--font-display), sans-serif' }}
+          >
+            <span className="bg-gradient-to-r from-white via-white to-white/60 bg-clip-text text-transparent">All four bots.</span>
+            <br />
+            <span className="bg-gradient-to-r from-accent via-red-400 to-orange-400 bg-clip-text text-transparent drop-shadow-[0_0_30px_rgba(227,27,47,0.5)]">One premium dashboard.</span>
+            <br />
+            <span className="bg-gradient-to-r from-white/60 via-white/40 to-white/20 bg-clip-text text-transparent">Total control over your server.</span>
+          </motion.h1>
+          
+          <motion.p
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, delay: 0.6 }}
+            className="text-white/60 text-xl md:text-2xl max-w-3xl mx-auto mb-12 leading-relaxed"
+          >
             SECURE AIM X, AIM MUSIC, AIM STAY & AIM TALKS — managed from a single professional console.
             Admin commands, bot status, server settings, and live activity. Built for LEGIT AIM.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-3 justify-center">
+          </motion.p>
+          
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, delay: 0.8 }}
+            className="flex flex-col sm:flex-row gap-4 justify-center"
+          >
             <Link
               href="/api/auth/login"
-              className="px-8 py-4 rounded-xl bg-accent text-[#0a0a0f] font-bold text-lg hover:bg-accent-hover transition-all flex items-center justify-center gap-2 shadow-accent-glow"
+              className="group px-8 py-4 rounded-2xl bg-gradient-to-r from-accent to-red-600 text-white font-bold text-lg hover:from-accent/90 hover:to-red-600/90 transition-all duration-300 shadow-2xl shadow-accent/30 hover:shadow-accent/50 flex items-center justify-center gap-3"
             >
-              <div dangerouslySetInnerHTML={{ __html: ICON_SVG.arrowRight }} className="inline-block transition-transform hover:translate-x-1" />
-              Get Started — Login with Discord
+              <span>Get Started — Login with Discord</span>
+              <svg className="w-5 h-5 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+              </svg>
             </Link>
             <button
               onClick={() => setOpenAdmin(true)}
-              className="px-8 py-4 rounded-xl border border-white/20 text-white text-lg hover:bg-white/5 transition-all flex items-center justify-center gap-2"
+              className="px-8 py-4 rounded-2xl border-2 border-white/20 text-white text-lg font-bold hover:bg-white/5 hover:border-white/30 transition-all duration-300 flex items-center justify-center gap-3"
             >
-              <div dangerouslySetInnerHTML={{ __html: ICON_SVG.lock }} />
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+              </svg>
               Admin Login (Email)
             </button>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
 
-        {/* Bot grid — real status from Neon heartbeat */}
-        <div className="mt-20 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-          {botList.map((b) => {
+        {/* Bot grid */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.8, delay: 1 }}
+          className="mt-24 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6"
+        >
+          {botList.map((b, i) => {
             const isOnline = botStatus[b.id]?.online ?? false;
             return (
-              <a
+              <motion.a
                 key={b.id}
                 href={b.route}
-                className="card p-5 hover:border-accent/60 transition-colors group block"
+                initial={{ opacity: 0, y: 30 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6, delay: 1.2 + i * 0.1 }}
+                whileHover={{ y: -8, scale: 1.02 }}
+                className="group relative card p-6 hover:border-accent/60 transition-all duration-300 block overflow-hidden"
               >
-                <div className={`w-12 h-12 rounded-xl ${b.color}/20 flex items-center justify-center mb-4 group-hover:${b.color} transition-colors border border-white/10`}>
-                  <div dangerouslySetInnerHTML={{ __html: ICON_SVG[b.iconKey] }} />
+                {/* Gradient overlay on hover */}
+                <div className={`absolute inset-0 bg-gradient-to-br ${b.color} opacity-0 group-hover:opacity-5 transition-opacity duration-300`} />
+                
+                <div className="relative">
+                  <div className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${b.color} p-0.5 mb-5`}>
+                    <div className="w-full h-full rounded-2xl bg-[#0a0a0f] flex items-center justify-center">
+                      <span className="text-2xl">{b.id === 'secure-aim-x' ? '🛡️' : b.id === 'aim-music' ? '🎵' : b.id === 'aim-stay' ? '👥' : '🤖'}</span>
+                    </div>
+                  </div>
+                  
+                  <h3 className="font-bold text-xl mb-2 group-hover:text-accent transition-colors">{b.name}</h3>
+                  <p className="text-[13px] text-white/60 leading-relaxed mb-4">{b.desc}</p>
+                  
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-white/40">{b.stats}</span>
+                    <div className="flex items-center gap-2">
+                      <span className={`w-2 h-2 rounded-full ${isOnline ? 'bg-emerald-400 animate-pulse' : 'bg-red-400'}`} />
+                      <span className={`text-[10px] font-bold uppercase tracking-wider ${isOnline ? 'text-emerald-400' : 'text-red-400'}`}>
+                        {isOnline ? 'Online' : 'Offline'}
+                      </span>
+                    </div>
+                  </div>
                 </div>
-                <h3 className="font-bold text-lg mb-1">{b.name}</h3>
-                <p className="text-[12px] text-white/60 leading-relaxed mb-4">{b.desc}</p>
-                <div className="flex items-center gap-2 mb-4">
-                  <span className="text-[11px] font-medium text-white/40">API connected</span>
-                  <span className="w-px h-3 bg-white/10" />
-                  <span className="text-[11px] font-medium text-white/40">Discord gateway</span>
-                </div>
-                <div className="mt-4 flex items-center gap-1">
-                  <span className={`w-1.5 h-1.5 rounded-full ${isOnline ? 'bg-[#30C98B]' : 'bg-[#F04452]'}`} />
-                  <span className={`text-[10px] font-bold uppercase tracking-wider ${isOnline ? 'text-[#30C98B]' : 'text-[#F04452]'}`}>
-                    {isOnline ? 'Online' : 'Offline'}
-                  </span>
-                </div>
-              </a>
+              </motion.a>
             );
           })}
-        </div>
+        </motion.div>
       </section>
 
       {/* Features */}
-      <section className="py-20 px-6 border-t border-white/10 bg-[#0a0a0f]">
+      <section className="py-24 px-6 border-t border-white/10 bg-[#0a0a0f]/50 backdrop-blur-sm">
         <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-14">
-            <h2 className="font-bold text-3xl md:text-4xl mb-3">Built for power.</h2>
-            <p className="text-white/60">Every command, every setting, every guard — accessible from your browser.</p>
-          </div>
-          <div className="grid md:grid-cols-3 gap-6">
-            {[
-              { iconKey: 'zap2', label: 'Instant deployment', desc: 'Commands register globally the moment you enable them.' },
-              { iconKey: 'activity', label: 'Live activity feed', desc: 'Watch security events, moderation actions, and bot health in real time.' },
-              { iconKey: 'globe', label: '24/7 fleet monitoring', desc: 'Heartbeat-tracked bots — know exactly which bots are online.' },
-              { iconKey: 'terminal', label: 'Command catalog', desc: 'Browse every slash command per bot.' },
-              { iconKey: 'globe', label: 'Multi-server support', desc: 'Manage every server where LEGIT X bots are active.' },
-              { iconKey: 'mail', label: 'Admin portal', desc: 'Root-level access for the dashboard owner.' },
-            ].map((f, i) => (
-              <div key={f.label} className="card p-6 hover:border-white/10 transition-colors">
-                <div className="w-10 h-10 rounded-lg bg-[#171B22] flex items-center justify-center mb-4 text-accent border border-white/10">
-                  <div dangerouslySetInnerHTML={{ __html: ICON_SVG[f.iconKey] }} />
-                </div>
-                <h4 className="font-bold text-sm mb-2">{f.label}</h4>
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.6 }}
+            className="text-center mb-16"
+          >
+            <h2 className="font-bold text-4xl md:text-5xl mb-4 bg-gradient-to-r from-white to-white/60 bg-clip-text text-transparent"
+                style={{ fontFamily: 'var(--font-display), sans-serif' }}>
+              Built for power.
+            </h2>
+            <p className="text-white/60 text-lg">Every command, every setting, every guard — accessible from your browser.</p>
+          </motion.div>
+          
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {features.map((f, i) => (
+              <motion.div
+                key={f.title}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.5, delay: i * 0.1 }}
+                whileHover={{ y: -4 }}
+                className="card p-6 hover:border-white/20 transition-all duration-300 group"
+              >
+                <div className="text-4xl mb-4 group-hover:scale-110 transition-transform duration-300">{f.icon}</div>
+                <h4 className="font-bold text-lg mb-2 group-hover:text-accent transition-colors">{f.title}</h4>
                 <p className="text-[13px] text-white/60 leading-relaxed">{f.desc}</p>
-              </div>
+              </motion.div>
             ))}
           </div>
         </div>
       </section>
 
       {/* Admin login modal */}
-      {openAdmin && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/80 backdrop-blur-sm" onClick={() => setOpenAdmin(false)} />
-          <div className="relative top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md bg-[#11141A] border border-white/20 rounded-2xl p-6 shadow-2xl">
-            <div className="flex items-center gap-2 mb-5">
-              <div dangerouslySetInnerHTML={{ __html: ICON_SVG.lock }} className="text-accent" />
-              <h3 className="font-bold text-lg">Admin Portal</h3>
-            </div>
-            <p className="text-[12px] text-white/60 mb-5">Root access for the dashboard owner. Full control across all servers.</p>
-            <form onSubmit={handleAdminLogin} className="space-y-3">
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[11px] font-medium text-white/60">Email</label>
-                <input name="email" type="email" placeholder="aayussh560@gmail.com" required
-                  className="w-full px-3 py-2.5 rounded-lg bg-[#0a0a0f] border border-white/20 text-white focus:border-accent focus:outline-none transition-colors" />
+      <AnimatePresence>
+        {openAdmin && (
+          <>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm"
+              onClick={() => setOpenAdmin(false)}
+            />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[101] w-full max-w-md"
+            >
+              <div className="bg-[#11141A] border border-white/20 rounded-3xl p-8 shadow-2xl">
+                <div className="flex items-center gap-3 mb-6">
+                  <div className="w-10 h-10 rounded-xl bg-accent/20 flex items-center justify-center">
+                    <svg className="w-5 h-5 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                    </svg>
+                  </div>
+                  <h3 className="font-bold text-2xl">Admin Portal</h3>
+                </div>
+                <p className="text-[13px] text-white/60 mb-6">Root access for the dashboard owner. Full control across all servers.</p>
+                <form onSubmit={handleAdminLogin} className="space-y-4">
+                  <div className="flex flex-col gap-2">
+                    <label className="text-[11px] font-bold uppercase tracking-wider text-white/60">Email</label>
+                    <input name="email" type="email" placeholder="aayussh560@gmail.com" required
+                      className="w-full px-4 py-3 rounded-xl bg-[#0a0a0f] border border-white/20 text-white focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 transition-all" />
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    <label className="text-[11px] font-bold uppercase tracking-wider text-white/60">Password</label>
+                    <input name="pass" type="password" placeholder="••••••••" required
+                      className="w-full px-4 py-3 rounded-xl bg-[#0a0a0f] border border-white/20 text-white focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 transition-all" />
+                  </div>
+                  {loginError && <p className="text-[12px] text-red-400 font-medium">{loginError}</p>}
+                  <button type="submit" className="w-full py-3.5 rounded-xl bg-gradient-to-r from-accent to-red-600 text-white font-bold uppercase tracking-wider text-[12px] hover:from-accent/90 hover:to-red-600/90 transition-all shadow-lg shadow-accent/25">
+                    Sign in as Admin
+                  </button>
+                </form>
+                <p className="mt-6 text-[12px] text-white/60 text-center">
+                  Not the owner? <a href="/api/auth/login" className="text-accent hover:underline font-medium">Log in with Discord</a> instead.
+                </p>
+                <button onClick={() => setOpenAdmin(false)} className="mt-4 w-full py-2.5 rounded-xl border border-white/20 text-white/60 text-sm hover:bg-white/5 transition-colors">
+                  Close
+                </button>
               </div>
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[11px] font-medium text-white/60">Password</label>
-                <input name="pass" type="password" placeholder="••••••••" required
-                  className="w-full px-3 py-2.5 rounded-lg bg-[#0a0a0f] border border-white/20 text-white focus:border-accent focus:outline-none transition-colors" />
-              </div>
-              {loginError && <p className="text-[11px] text-danger">{loginError}</p>}
-              <button type="submit" className="w-full py-3 rounded-lg bg-accent text-[#0a0a0f] font-bold uppercase tracking-wider text-[11px] hover:bg-accent-hover transition-colors shadow-accent-glow">
-                Sign in as Admin
-              </button>
-            </form>
-            <p className="mt-4 text-[11px] text-white/60 text-center">
-              Not the owner? <a href="/api/auth/login" className="text-accent hover:underline">Log in with Discord</a> instead.
-            </p>
-            <button onClick={() => setOpenAdmin(false)} className="mt-3 w-full py-2 rounded-lg border border-white/20 text-white/60 text-sm hover:bg-white/5 transition-colors">
-              Close
-            </button>
-          </div>
-        </div>
-      )}
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

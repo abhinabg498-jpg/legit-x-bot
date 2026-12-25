@@ -134,10 +134,19 @@ export class ScreenshareEngine {
     }
 
     // Send all packets via UDP socket
-    if (!this.socket) return;
+    if (!this.socket) {
+      log.warn('no socket available for sending', { guildId: this.config.guildId });
+      return;
+    }
 
     const state = this.connection as unknown as VoiceConnectionState;
     const remoteAddr = state.remote.address();
+
+    log.debug('sending RTP packets', { 
+      guildId: this.config.guildId, 
+      packetCount: packets.length,
+      remote: `${remoteAddr.address}:${remoteAddr.port}`,
+    });
 
     for (const packet of packets) {
       try {

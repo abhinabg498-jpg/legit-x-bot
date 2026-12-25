@@ -1,10 +1,11 @@
-// language: TypeScript, dashboard — root layout with Open Graph social share banner
+// language: TypeScript, dashboard — root layout with premium fonts + OG banner
 import type { Metadata } from 'next';
-import { Inter, Manrope } from 'next/font/google';
+import { Inter, Manrope, Space_Grotesk } from 'next/font/google';
 import './globals.css';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
 const manrope = Manrope({ subsets: ['latin'], variable: '--font-manrope', display: 'swap' });
+const spaceGrotesk = Space_Grotesk({ subsets: ['latin'], variable: '--font-display', display: 'swap' });
 
 export const metadata: Metadata = {
   title: {
@@ -43,7 +44,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`dark ${inter.variable} ${manrope.variable}`}>
+    <html lang="en" className={`dark ${inter.variable} ${manrope.variable} ${spaceGrotesk.variable}`}>
       <body className="bg-bg text-text-primary font-sans antialiased">{children}</body>
     </html>
   );

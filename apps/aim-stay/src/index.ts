@@ -30,7 +30,10 @@ function nextVideoSeq(): number { return 0; } // unused — fake screenshare sen
 
 /** Start real screenshare: generate VP8 video, encode to RTP, send over UDP */
 async function startScreenshare(guildId: string, connection?: unknown): Promise<void> {
-  if (screenshares.has(guildId)) return;
+  if (screenshares.has(guildId)) {
+    log.debug('screenshare already running', { guildId });
+    return;
+  }
   
   // Get voice connection if not provided
   const conn = connection || getVoiceConnection(guildId);
@@ -39,15 +42,17 @@ async function startScreenshare(guildId: string, connection?: unknown): Promise<
     return;
   }
 
-  log.info('starting real screenshare', { guildId });
+  log.info('starting real screenshare', { guildId, hasConnection: !!conn });
   
   try {
     const { startScreenshare: startEngine } = await import('./screenshare-engine.js');
     const engine = await startEngine(conn as never, guildId);
     screenshares.set(guildId, { engine, startTime: Date.now() });
+    log.info('screenshare engine started', { guildId });
     
     const { VoicePersist } = getModels();
     await VoicePersist.update({ lastStatus: 'screensharing', lastError: null }, { where: { guildId } });
+    log.info('screenshare status updated in DB', { guildId });
   } catch (err) {
     log.error('failed to start screenshare', { guildId, error: String(err) });
   }
