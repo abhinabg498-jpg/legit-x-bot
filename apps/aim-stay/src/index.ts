@@ -11,12 +11,11 @@ import {
 import { createLogger, getModels } from '@legitx/shared';
 import { registerStayCommands } from './commands.js';
 import { ScreenshareEngine } from './screenshare-engine.js';
+import { startHealthServer } from './health.js';
 
 const log = createLogger('aim-stay');
 
-const FFMPEG_PATH = process.env.FFMPEG_PATH
-  ? `${process.env.FFMPEG_PATH}\\ffmpeg.exe`
-  : 'ffmpeg';
+const FFMPEG_PATH = process.env.FFMPEG_PATH || 'ffmpeg';
 
 const players = new Map<string, ReturnType<typeof createAudioPlayer>>();
 const screenshares = new Map<string, { engine: ScreenshareEngine; startTime: number }>();
@@ -198,6 +197,7 @@ await bootstrapBot({
   setup: async ({ client, log }) => {
     await registerStayCommands(client);
     await restoreAll(client as Client);
+    startHealthServer(log);
 
     setInterval(async () => {
       const { VoicePersist } = getModels();

@@ -6,6 +6,7 @@ import { DisTube } from 'distube';
 import { YouTubePlugin } from '@distube/youtube';
 import { registerMusicCommands } from './commands.js';
 import { registerMusicEvents } from './events.js';
+import { startHealthServer } from './health.js';
 
 export let distube: DisTube;
 
@@ -27,14 +28,13 @@ await bootstrapBot({
       savePreviousSongs: true,
       nsfw: true,
       ffmpeg: {
-        path: process.env.FFMPEG_PATH
-          ? process.env.FFMPEG_PATH + '\\ffmpeg.exe'
-          : 'ffmpeg',
+        path: process.env.FFMPEG_PATH || 'ffmpeg',
       },
     });
 
     registerMusicCommands(client, distube);
     registerMusicEvents(client, distube);
+    startHealthServer(log);
     log.info('AIM MUSIC ready (DisTube)');
   },
 });

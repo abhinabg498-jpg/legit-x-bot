@@ -72,11 +72,9 @@ async function joinAndPlay(i: ChatInputCommandInteraction, dt: DisTube, query: s
   }
 }
 
-function registerDefs(cmds: Cmd[]): Cmd[] { return cmds; }
-
-const cmds: Cmd[] = registerDefs([
-  { data: null, execute: async (i, dt) => { await joinAndPlay(i, dt, i.options.getString('query', true)); } },
-  { data: null, execute: async (i, dt) => {
+const cmds: Cmd[] = [
+  { data: buildMusicCommandData()[0], execute: async (i, dt) => { await joinAndPlay(i, dt, i.options.getString('query', true)); } },
+  { data: buildMusicCommandData()[1], execute: async (i, dt) => {
     const query = i.options.getString('query', true);
     await i.deferReply();
     const results = await dt.search(query).catch(() => []);
@@ -208,7 +206,7 @@ const cmds: Cmd[] = registerDefs([
       description: '`/play` `/search` `/pause` `/resume` `/skip` `/previous` `/stop` `/queue` `/nowplaying` `/clear` `/shuffle` `/loop` `/volume` `/seek` `/remove` `/autoplay` `/247` `/favorite` `/playlist` `/dj` `/filter` `/settings`',
     })] });
   } },
-].map((c, idx) => c as Cmd));
+].map((c, idx) => c as Cmd);
 
 /** Wire command handlers + registration onto a live client. */
 export function registerMusicCommands(client: Client, dt: DisTube): void {
@@ -221,7 +219,7 @@ export function registerMusicCommands(client: Client, dt: DisTube): void {
     } catch (e) { log.error('music command registration failed', { error: String(e) }); }
   });
 
-  client.on('GuildCreate', async (guild) => {
+  client.on('guildCreate', async (guild) => {
     try {
       const { REST, Routes } = await import('discord.js');
       const rest = new REST().setToken(guild.client.token!);

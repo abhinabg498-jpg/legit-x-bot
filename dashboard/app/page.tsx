@@ -1,4 +1,4 @@
-// language: TypeScript, dashboard — LEGIT X BOTS premium landing page
+﻿// language: TypeScript, dashboard â€” LEGIT X BOTS premium landing page
 // High-end design with animations, glassmorphism, dynamic elements, premium fonts
 'use client';
 import { useState, useEffect } from 'react';
@@ -39,19 +39,19 @@ const Logo = ({ className = '' }: { className?: string }) => (
 );
 
 const botList = [
-  { id: 'secure-aim-x', name: 'SECURE AIM X', route: '/dashboard/secure-aim-x', color: 'from-red-500 to-orange-500', desc: 'AI security guard — mass-mention protection, anti-nuke, auto-mod', stats: '24/7 Protection' },
-  { id: 'aim-music', name: 'AIM MUSIC', route: '/dashboard/aim-music', color: 'from-purple-500 to-pink-500', desc: '24/7 music player — YouTube streaming, queues, DJ controls', stats: 'Unlimited Music' },
-  { id: 'aim-stay', name: 'AIM STAY', route: '/dashboard/aim-stays', color: 'from-emerald-500 to-teal-500', desc: 'Permanent voice presence — never leaves your voice channel', stats: 'Always Online' },
-  { id: 'aim-talks', name: 'AIM TALKS', route: '/dashboard/aim-talks', color: 'from-blue-500 to-cyan-500', desc: 'AI chatbot — English, Romanized Nepali & नेपाली with roast-back', stats: 'Smart AI' },
+  { id: 'secure-aim-x', name: 'SECURE AIM X', route: '/dashboard/secure-aim-x', color: 'from-red-500 to-orange-500', desc: 'AI security guard â€” mass-mention protection, anti-nuke, auto-mod', stats: '24/7 Protection' },
+  { id: 'aim-music', name: 'AIM MUSIC', route: '/dashboard/aim-music', color: 'from-purple-500 to-pink-500', desc: '24/7 music player â€” YouTube streaming, queues, DJ controls', stats: 'Unlimited Music' },
+  { id: 'aim-stay', name: 'AIM STAY', route: '/dashboard/aim-stays', color: 'from-emerald-500 to-teal-500', desc: 'Permanent voice presence â€” never leaves your voice channel', stats: 'Always Online' },
+  { id: 'aim-talks', name: 'AIM TALKS', route: '/dashboard/aim-talks', color: 'from-blue-500 to-cyan-500', desc: 'AI chatbot â€” English, Romanized Nepali & à¤¨à¥‡à¤ªà¤¾à¤²à¥€ with roast-back', stats: 'Smart AI' },
 ];
 
 const features = [
-  { icon: '🛡️', title: 'Advanced Security', desc: 'AI-powered threat detection with real-time protection' },
-  { icon: '⚡', title: 'Instant Deployment', desc: 'Commands register globally the moment you enable them' },
-  { icon: '📊', title: 'Live Analytics', desc: 'Real-time bot health, security events, and activity feeds' },
-  { icon: '🎵', title: 'Music Streaming', desc: 'YouTube integration with queue management and filters' },
-  { icon: '🌐', title: 'Multi-Server', desc: 'Manage every server from one unified dashboard' },
-  { icon: '🤖', title: 'Bilingual AI', desc: 'English and Nepali (Romanized + Devanagari) with cultural context awareness' },
+  { icon: 'ðŸ›¡ï¸', title: 'Advanced Security', desc: 'AI-powered threat detection with real-time protection' },
+  { icon: 'âš¡', title: 'Instant Deployment', desc: 'Commands register globally the moment you enable them' },
+  { icon: 'ðŸ“Š', title: 'Live Analytics', desc: 'Real-time bot health, security events, and activity feeds' },
+  { icon: 'ðŸŽµ', title: 'Music Streaming', desc: 'YouTube integration with queue management and filters' },
+  { icon: 'ðŸŒ', title: 'Multi-Server', desc: 'Manage every server from one unified dashboard' },
+  { icon: 'ðŸ¤–', title: 'Bilingual AI', desc: 'English and Nepali (Romanized + Devanagari) with cultural context awareness' },
 ];
 
 export default function Home() {
@@ -95,11 +95,11 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0a0a0f] text-text-primary selection:bg-accent/30 overflow-x-hidden">
+    <div className="min-h-screen bg-[#0a0a0f] text-text-primary selection:bg-[#090909]ccent/30 overflow-x-hidden">
       {/* Animated background gradient */}
       <div className="fixed inset-0 -z-10">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_50%_at_50%_-20%,rgba(227,27,47,0.15),transparent)]" />
-        <div className="absolute top-0 left-1/4 w-96 h-96 bg-accent/5 rounded-full blur-3xl animate-pulse" />
+        <div className="absolute top-0 left-1/4 w-96 h-96 bg-[#090909]ccent/5 rounded-full blur-3xl animate-pulse" />
         <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-purple-500/5 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1s' }} />
       </div>
 
@@ -152,13 +152,13 @@ export default function Home() {
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.6, delay: 0.3 }}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-accent/10 border border-accent/20 text-accent text-[11px] font-bold tracking-widest uppercase mb-8"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#090909]ccent/10 border border-accent/20 text-accent text-[11px] font-bold tracking-widest uppercase mb-8"
           >
             <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-accent"></span>
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#090909]ccent opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-[#090909]ccent"></span>
             </span>
-            LEGIT X BOT ECOSYSTEM — LIVE
+            LEGIT X BOT ECOSYSTEM â€” LIVE
           </motion.div>
           
           <motion.h1
@@ -181,7 +181,7 @@ export default function Home() {
             transition={{ duration: 0.8, delay: 0.6 }}
             className="text-white/60 text-xl md:text-2xl max-w-3xl mx-auto mb-12 leading-relaxed"
           >
-            SECURE AIM X, AIM MUSIC, AIM STAY & AIM TALKS — managed from a single professional console.
+            SECURE AIM X, AIM MUSIC, AIM STAY & AIM TALKS â€” managed from a single professional console.
             Admin commands, bot status, server settings, and live activity. Built for LEGIT AIM.
           </motion.p>
           
@@ -195,7 +195,7 @@ export default function Home() {
               href="/api/auth/login"
               className="group px-8 py-4 rounded-2xl bg-gradient-to-r from-accent to-red-600 text-white font-bold text-lg hover:from-accent/90 hover:to-red-600/90 transition-all duration-300 shadow-2xl shadow-accent/30 hover:shadow-accent/50 flex items-center justify-center gap-3"
             >
-              <span>Get Started — Login with Discord</span>
+              <span>Get Started â€” Login with Discord</span>
               <svg className="w-5 h-5 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
               </svg>
@@ -246,7 +246,7 @@ export default function Home() {
                 <div className="relative">
                   <div className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${b.color} p-0.5 mb-5`}>
                     <div className="w-full h-full rounded-2xl bg-[#0a0a0f] flex items-center justify-center">
-                      <span className="text-2xl">{b.id === 'secure-aim-x' ? '🛡️' : b.id === 'aim-music' ? '🎵' : b.id === 'aim-stay' ? '👥' : '🤖'}</span>
+                      <span className="text-2xl">{b.id === 'secure-aim-x' ? 'ðŸ›¡ï¸' : b.id === 'aim-music' ? 'ðŸŽµ' : b.id === 'aim-stay' ? 'ðŸ‘¥' : 'ðŸ¤–'}</span>
                     </div>
                   </div>
                   
@@ -283,7 +283,7 @@ export default function Home() {
                 style={{ fontFamily: 'var(--font-display), sans-serif' }}>
               Built for power.
             </h2>
-            <p className="text-white/60 text-lg">Every command, every setting, every guard — accessible from your browser.</p>
+            <p className="text-white/60 text-lg">Every command, every setting, every guard â€” accessible from your browser.</p>
           </motion.div>
           
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -325,7 +325,7 @@ export default function Home() {
             >
               <div className="bg-[#11141A] border border-white/20 rounded-3xl p-8 shadow-2xl">
                 <div className="flex items-center gap-3 mb-6">
-                  <div className="w-10 h-10 rounded-xl bg-accent/20 flex items-center justify-center">
+                  <div className="w-10 h-10 rounded-xl bg-[#090909]ccent/20 flex items-center justify-center">
                     <svg className="w-5 h-5 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                     </svg>
@@ -341,7 +341,7 @@ export default function Home() {
                   </div>
                   <div className="flex flex-col gap-2">
                     <label className="text-[11px] font-bold uppercase tracking-wider text-white/60">Password</label>
-                    <input name="pass" type="password" placeholder="••••••••" required
+                    <input name="pass" type="password" placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢" required
                       className="w-full px-4 py-3 rounded-xl bg-[#0a0a0f] border border-white/20 text-white focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 transition-all" />
                   </div>
                   {loginError && <p className="text-[12px] text-red-400 font-medium">{loginError}</p>}
@@ -363,3 +363,4 @@ export default function Home() {
     </div>
   );
 }
+

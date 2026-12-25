@@ -5,22 +5,22 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        // SECURE AIM X design tokens
-        bg: '#08090B',
-        sidebar: '#0C0E12',
-        surface: '#11141A',
-        elevated: '#171B22',
-        border: '#242933',
-        'border-strong': '#323947',
+        // LEGIT X design tokens — premium dark-red
+        bg: '#090909',
+        sidebar: '#0D0D0F',
+        surface: '#141416',
+        elevated: '#1A1A1D',
+        border: '#2A2A2F',
+        'border-strong': '#3A3A3F',
         accent: '#E31B2F',
         'accent-hover': '#FF3347',
         'accent-dim': '#B21527',
-        'text-primary': '#F5F6F8',
-        'text-secondary': '#969DAA',
-        'text-muted': '#626A78',
-        success: '#30C98B',
-        warning: '#F0B34B',
-        danger: '#F04452',
+        'text-primary': '#F5F5F5',
+        'text-secondary': '#8A8A8A',
+        'text-muted': '#666666',
+        success: '#35C98A',
+        warning: '#F0B44D',
+        danger: '#E31B2F',
         info: '#5865F2',
       },
       fontFamily: {

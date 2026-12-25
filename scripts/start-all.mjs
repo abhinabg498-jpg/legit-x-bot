@@ -1,15 +1,38 @@
 // language: JavaScript (ESM), scripts/start-all.mjs
-// Process supervisor: runs all four bots, restarts any that die,
+// Process supervisor: runs all bot workspaces, restarts any that die,
 // forwards logs with prefixes. Ctrl+C stops everything.
+// Bot list is dynamic: BOT_FLEET env var ("id:name" comma-separated) or
+// auto-discovered from apps/*/src/index.ts workspaces.
 import { spawn } from 'node:child_process';
+import { readdirSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
 import 'dotenv/config';
 
-const BOTS = [
-  { name: 'secure-aim-x', script: 'apps/secure-aim-x/src/index.ts' },
-  { name: 'aim-music', script: 'apps/aim-music/src/index.ts' },
-  { name: 'aim-stay', script: 'apps/aim-stay/src/index.ts' },
-  { name: 'aim-talks', script: 'apps/aim-talks/src/index.ts' },
-];
+function discoverBots() {
+  const fleet = process.env.BOT_FLEET;
+  if (fleet && fleet.trim()) {
+    return fleet.split(',').map((s) => {
+      const [id, ...rest] = s.trim().split(':');
+      return { name: id, script: `apps/${id}/src/index.ts` };
+    }).filter((b) => b.name);
+  }
+  const appsDir = join(process.cwd(), 'apps');
+  const dirs = readdirSync(appsDir, { withFileTypes: true })
+    .filter((d) => d.isDirectory())
+    .map((d) => d.name)
+    .sort();
+  return dirs.filter((d) => existsSync(join(appsDir, d, 'src', 'index.ts')))
+    .map((d) => ({ name: d, script: `apps/${d}/src/index.ts` }));
+}
+
+const BOTS = discoverBots();
+
+if (BOTS.length === 0) {
+  console.error('[start-all] No bot workspaces found. Set BOT_FLEET env var or create apps/*/src/index.ts');
+  process.exit(1);
+}
+
+console.log(`[start-all] Supervising ${BOTS.length} bots: ${BOTS.map((b) => b.name).join(', ')}`);
 
 const procs = new Map();
 let shuttingDown = false;

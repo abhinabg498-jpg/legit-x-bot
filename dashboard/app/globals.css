@@ -1,4 +1,4 @@
-@tailwind base;
+﻿@tailwind base;
 @tailwind components;
 @tailwind utilities;
 
@@ -7,16 +7,16 @@
 }
 
 html, body {
-  background: #08090B;
+  background: #090909;
   font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
 }
 
 /* ---------- scrollbar ---------- */
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #242933; border-radius: 4px; }
-::-webkit-scrollbar-thumb:hover { background: #323947; }
-* { scrollbar-width: thin; scrollbar-color: #242933 transparent; }
+::-webkit-scrollbar-thumb { background: #2A2A2F; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #3A3A3F; }
+* { scrollbar-width: thin; scrollbar-color: #2A2A2F transparent; }
 
 /* ---------- reusable primitives ---------- */
 @layer components {
@@ -57,7 +57,7 @@ html, body {
 
 /* skeleton */
 .skeleton {
-  background: linear-gradient(90deg, #11141A 25%, #171B22 37%, #11141A 63%);
+  background: linear-gradient(90deg, #141416 25%, #1A1A1D 37%, #141416 63%);
   background-size: 400% 100%;
   animation: shimmer 1.6s linear infinite;
   @apply rounded-md;
@@ -67,6 +67,7 @@ html, body {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
 
-/* build v2 � tailwind recompile */
+/* build v2 — tailwind recompile */
 
 .dashboard-release-v2{--release:2}
+

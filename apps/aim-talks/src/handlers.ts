@@ -223,6 +223,7 @@ export function registerTalksHandlers(client: Client): void {
           await AiConversation.create({ guildId: msg.guild!.id, channelId: msg.channelId, userId: msg.author.id, role: 'user', content: text, language: lang, tokens: result?.promptTokens ?? null }).catch(() => {});
           await AiConversation.create({ guildId: msg.guild!.id, channelId: msg.channelId, userId: msg.author.id, role: 'assistant', content: reply, language: lang, tokens: result?.completionTokens ?? null }).catch(() => {});
 
+          const { Op } = await import('sequelize');
           const cutoff = await AiConversation.findAll({
             where: { guildId: msg.guild!.id, userId: msg.author.id },
             order: [['createdAt', 'DESC']],
@@ -230,7 +231,7 @@ export function registerTalksHandlers(client: Client): void {
             limit: 1,
           }).catch(() => []);
           if (cutoff.length) {
-            await AiConversation.destroy({ where: { guildId: msg.guild!.id, userId: msg.author.id, createdAt: { $lt: cutoff[0].createdAt } as never } }).catch(() => {});
+            await AiConversation.destroy({ where: { guildId: msg.guild!.id, userId: msg.author.id, createdAt: { [Op.lt]: cutoff[0].createdAt } } }).catch(() => {});
           }
         }
 

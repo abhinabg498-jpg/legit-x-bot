@@ -4,6 +4,7 @@ import { bootstrapBot, GatewayIntentBits } from '@legitx/shared';
 import { Partials, ActivityType } from 'discord.js';
 import { registerTalksHandlers } from './handlers.js';
 import { registerTalksCommands } from './commands.js';
+import { startHealthServer } from './health.js';
 
 await bootstrapBot({
   name: 'aim-talks',
@@ -19,6 +20,7 @@ await bootstrapBot({
   setup: async ({ client, log }) => {
     await registerTalksHandlers(client);
     await registerTalksCommands(client);
+    startHealthServer(log);
     log.info('AIM TALKS ready');
   },
 });
