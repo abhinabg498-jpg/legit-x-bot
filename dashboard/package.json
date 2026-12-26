@@ -11,7 +11,7 @@
     "db:push": "drizzle-kit push"
   },
   "dependencies": {
-    "@legitx/shared": "^1.0.0",
+    "@legitx/shared": "file:../packages/shared",
     "@neondatabase/serverless": "^0.10.4",
     "drizzle-orm": "^0.41.0",
     "drizzle-zod": "^0.7.1",

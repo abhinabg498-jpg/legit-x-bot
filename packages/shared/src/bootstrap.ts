@@ -18,6 +18,10 @@ export interface BootstrapOptions {
   heartbeat?: { botId: string; name: string };
 }
 
+// In single-process fleet mode four bots share one Node process; install the
+// process-level safety nets once instead of once per bot (avoids 4x duplicate logs).
+let processHandlersInstalled = false;
+
 export async function bootstrapBot(opts: BootstrapOptions): Promise<void> {
   const log = createLogger(opts.name);
   // In single-process fleet mode one bot's failure must not kill the others:
@@ -29,8 +33,11 @@ export async function bootstrapBot(opts: BootstrapOptions): Promise<void> {
     process.exit(1);
   };
 
-  process.on('unhandledRejection', (r) => log.error('unhandledRejection', { reason: String(r) }));
-  process.on('uncaughtException', (e) => log.error('uncaughtException', { error: e.stack ?? String(e) }));
+  if (!processHandlersInstalled) {
+    processHandlersInstalled = true;
+    process.on('unhandledRejection', (r) => log.error('unhandledRejection', { reason: String(r) }));
+    process.on('uncaughtException', (e) => log.error('uncaughtException', { error: e.stack ?? String(e) }));
+  }
 
   // 1. env â€” fail loudly with variable names
   let env: BotEnv;

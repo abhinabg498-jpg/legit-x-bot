@@ -11,6 +11,14 @@
 - Mitigation shipped: `scripts/fleet.ts` runs all four bots in **one** Node process (`npm start`).
 - If it still OOMs, the only real fix is a host with ≥512 MB free (Botkeep was next candidate; install footprint was reduced by removing `dashboard` from workspaces).
 
+## Vercel project settings (current)
+- Root Directory: `dashboard`; "Include source files outside Root Directory" enabled.
+- Install Command: `cd .. && npm install && cd dashboard && npm install`
+- Build Command: `cd .. && npm run build:shared && cd dashboard && npm run build`
+- Output Directory: `.next`
+- `dashboard/package.json` references `@legitx/shared` as `file:../packages/shared` (dashboard is intentionally not a workspace so bot hosts don't install its deps).
+- Production `DATABASE_URL` must point at the same Neon DB as the bot host. `/api/bots` is forced dynamic (`noStore()` + `Cache-Control: no-store`) so status is never a build-time snapshot.
+
 ## Start command (bot-hosting.net)
 ```
 npm start

@@ -1,6 +1,13 @@
 # LEGIT X — Progress
 
-Updated 2026-12-26.
+Updated 2026-12-26 12:58 UTC.
+
+## LIVE — verified
+- All 4 bots logged in on bot-hosting.net in single-process fleet mode (console: 4 × "logged in as", no OOM).
+- Heartbeats writing to Neon every 30 s.
+- `GET https://legit-x-dashboard.vercel.app/api/bots` → all 4 **online: true** with fresh `lastSeen` (verified 12:57 UTC).
+- Dashboard production env `DATABASE_URL` re-pointed to the DB the bots write to, and `/api/bots` forced dynamic (`noStore()` + `Cache-Control: no-store`) after it was serving a build-time static snapshot.
+- Vercel project settings fixed: Root Directory `dashboard`, source files outside root enabled, install `cd .. && npm install && cd dashboard && npm install`, build `cd .. && npm run build:shared && cd dashboard && npm run build`. `dashboard/package.json` now references `@legitx/shared` as `file:../packages/shared` so standalone dashboard install works without adding dashboard back to bot workspaces.
 
 ## Status by phase
 | Phase | State | Evidence |
@@ -12,7 +19,7 @@ Updated 2026-12-26.
 | 5. AIM MUSIC playback | DONE (code) | `apps/aim-music/src/{index,commands,events}.ts`; idle by default |
 | 6. Dashboard rebuild | DEPLOYED (prior pass) | `https://legit-x-dashboard.vercel.app` → `/api/bots` 200 |
 | 7. Vercel + Neon | LIVE | dashboard prod + Neon `BotStatuses` read |
-| 8. Free no-card hosting | BLOCKED at platform RAM | bot-hosting.net 256 MB; see blockers |
+| 8. Free no-card hosting | DONE | bot-hosting.net running all 4 bots in single process (~12:40 UTC) |
 | 9. Deployment architecture | DONE | single-process fleet runner for 256 MB hosts |
 | 10. GitHub automation | PARTIAL | repo public, `master` deploy branch; no CI workflow changes this pass |
 | 11. Shared bot management | DONE (prior+now) | heartbeat → `BotStatuses`; dashboard shows real online only when fresh (`<90s`) |
@@ -39,7 +46,6 @@ Updated 2026-12-26.
 - Fleet smoke test with fake token → DB connected, login failure isolated, process exits cleanly.
 
 ## Next steps
-1. On bot-hosting.net: ensure startup is `npm start` (now runs the single-process fleet) and restart.
-2. Confirm console shows `[fleet] single-process mode` and four "logged in as" lines.
-3. Verify `https://legit-x-dashboard.vercel.app/api/bots` shows 4 × `online: true` with fresh `lastSeen`.
-4. If RSS still exceeds 256 MB on-host, move to a 512 MB+ free host (see `LEGITX_DEPLOYMENT.md`).
+1. Watch host console over the next hours for OOM / restart loops; memory now fits the 256 MB tier.
+2. Investigate the one-off `Cannot perform IP discovery - socket closed` (discord voice UDP) — AIM STAY voice reliability is unverified on this host.
+3. Manual Discord smoke test: `/security`, mention AIM TALKS, `/play` on AIM MUSIC, AIM STAY voice channel.

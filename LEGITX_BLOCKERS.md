@@ -1,15 +1,16 @@
 # LEGIT X — Blockers
 
-Updated 2026-12-26.
+Updated 2026-12-26 12:58 UTC.
 
-## BLOCKED — hosting RAM on bot-hosting.net
-- Free tier is 256 MB RAM. Even in single-process mode, the real RSS on that container has **not yet been measured** — needs one restart after pulling this commit.
-- If RSS > 256 MB, this host cannot run all four bots and the fleet must move to a ≥512 MB free no-card host (Botkeep is the next candidate).
-- Action required by operator: on bot-hosting.net confirm startup `npm start`, pull latest `master`, restart, and watch console for `[fleet] single-process mode`.
+## RESOLVED this pass
+- Hosting RAM: single-process fleet boots all 4 bots on bot-hosting.net 256 MB and they stay online (verified via dashboard 12:57 UTC).
+- Dashboard stale data: production `DATABASE_URL` re-pointed to the bots' Neon DB + `/api/bots` forced dynamic. Now returns 4 × online with fresh timestamps.
 
-## BLOCKED — bots not yet online in Neon
-- Last `BotStatuses.lastSeen` values are from 2026-12-25; no successful 24/7 run yet.
-- Resolves automatically once the fleet runs for >30 s on the host; verify at `/api/bots`.
+## OPEN — needs live Discord verification
+- `Cannot perform IP discovery - socket closed` appeared once right after AIM STAY restored its saved voice connection. Voice/UDP connectivity on the free container is not verified; AIM STAY may reconnect or fail to sustain audio. Needs an in-Discord check.
+- Real in-Discord end-to-end flows (slash commands, AIM TALKS replies, AIM MUSIC `/play`, AIM STAY screenshare) not yet exercised by a human; code paths are unit-tested and type-checked only.
+- Authenticated dashboard click-through (Discord OAuth + admin login + security settings persistence) was verified in a prior pass, not re-run this pass.
+- 256 MB free tier has no headroom: single-process fleet fits, but a memory spike (large guild, music stream) could still trigger OOM. Monitor host console; a ≥512 MB host is the fallback.
 
 ## Environmental limitations (not code bugs)
 - npm install scripts blocked on some panels → `@discordjs/opus` native build and `ffmpeg-static` binary download may fail. Music/voice may need system ffmpeg (`FFMPEG_PATH`) and a working opus binding.

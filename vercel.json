@@ -1,9 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
-  "installCommand": "npm install",
-  "buildCommand": "npm run build:shared && npm run build --workspace dashboard",
-  "outputDirectory": "dashboard/.next",
+  "installCommand": "cd .. && npm install && cd dashboard && npm install",
+  "buildCommand": "cd .. && npm run build:shared && cd dashboard && npm run build",
+  "outputDirectory": ".next",
   "regions": ["sin1"],
   "headers": [
     {
