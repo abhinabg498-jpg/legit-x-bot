@@ -20,6 +20,14 @@ export interface BootstrapOptions {
 
 export async function bootstrapBot(opts: BootstrapOptions): Promise<void> {
   const log = createLogger(opts.name);
+  // In single-process fleet mode one bot's failure must not kill the others:
+  // throw (so Promise.allSettled in scripts/fleet.ts isolates it) instead of exit.
+  const SINGLE = process.env.FLEET_SINGLE === '1';
+  const fatal = (msg: string): never => {
+    log.error(msg);
+    if (SINGLE) throw new Error(msg);
+    process.exit(1);
+  };
 
   process.on('unhandledRejection', (r) => log.error('unhandledRejection', { reason: String(r) }));
   process.on('uncaughtException', (e) => log.error('uncaughtException', { error: e.stack ?? String(e) }));
@@ -29,8 +37,7 @@ export async function bootstrapBot(opts: BootstrapOptions): Promise<void> {
   try {
     env = loadBotEnv(opts.name);
   } catch (e) {
-    log.error(String(e instanceof Error ? e.message : e));
-    process.exit(1);
+    return fatal(String(e instanceof Error ? e.message : e));
   }
 
   // 2. db
@@ -39,14 +46,16 @@ export async function bootstrapBot(opts: BootstrapOptions): Promise<void> {
     getModels(); // register models
     log.info('database connected');
   } catch (e) {
-    log.error('database connection failed', { error: e instanceof Error ? e.message : String(e) });
-    process.exit(1);
+    return fatal(`database connection failed: ${e instanceof Error ? e.message : String(e)}`);
   }
 
-  // 3. discord client
+  // 3. discord client — message sweeper keeps the cache bounded on 256 MB hosts
   const client = new Client({
     intents: opts.intents,
     partials: opts.partials ?? [Partials.Message, Partials.Channel, Partials.Reaction],
+    sweepers: {
+      messages: { interval: 180, lifetime: 600 },
+    },
   });
 
   client.once(Events.ClientReady, async (c) => {
@@ -59,7 +68,7 @@ export async function bootstrapBot(opts: BootstrapOptions): Promise<void> {
       await opts.setup({ client, log, env });
     } catch (e) {
       log.error('setup failed', { error: e instanceof Error ? e.stack : String(e) });
-      process.exit(1);
+      if (!SINGLE) process.exit(1);
     }
 
     // fleet heartbeat — report online status to dashboard
@@ -85,8 +94,7 @@ export async function bootstrapBot(opts: BootstrapOptions): Promise<void> {
   try {
     await client.login(env.token);
   } catch (e) {
-    log.error('discord login failed â€” check token', { error: e instanceof Error ? e.message : String(e) });
-    process.exit(1);
+    return fatal(`discord login failed — check token: ${e instanceof Error ? e.message : String(e)}`);
   }
 }
 

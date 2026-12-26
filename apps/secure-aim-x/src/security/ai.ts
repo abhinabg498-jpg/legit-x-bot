@@ -3,6 +3,7 @@
 // reports. Advisory only — never executes actions.
 import { Client } from 'discord.js';
 import { createLogger, getModels, AiProvider, loadAiConfig, securitySystemPrompt } from '@legitx/shared';
+import { Op } from 'sequelize';
 
 const log = createLogger('ai-security');
 
@@ -73,7 +74,7 @@ export async function generateSecurityReport(client: Client, guildId: string): P
   const since = new Date(Date.now() - 7 * 24 * 3600_000);
   const [events, incidents] = await Promise.all([
     SecurityEvent.count({ where: { guildId } }),
-    SecurityIncident.count({ where: { guildId, createdAt: { $gte: since } } as never }),
+    SecurityIncident.count({ where: { guildId, createdAt: { [Op.gte]: since } } }),
   ]);
   const recentIncidents = await SecurityIncident.findAll({ where: { guildId }, order: [['createdAt', 'DESC']], limit: 10 });
 

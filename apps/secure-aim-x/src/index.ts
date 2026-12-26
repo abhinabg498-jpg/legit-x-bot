@@ -9,6 +9,7 @@ import { registerAutoMod } from './security/automod.js';
 import { registerEmojiAutomation } from './modules/emojiAutomation.js';
 import { registerTicketHandlers } from './modules/tickets/handlers.js';
 import { registerLogging } from './security/logging.js';
+import { registerAiThreatEngine } from './security/threat-engine.js';
 import { startHealthServer } from './health.js';
 
 await bootstrapBot({
@@ -33,6 +34,7 @@ await bootstrapBot({
     registerAntiRaid(client);
     registerAntiSpam(client);
     registerAutoMod(client);
+    registerAiThreatEngine(client);
     registerEmojiAutomation(client);
     await registerTicketHandlers(client);
     registerLogging(client);

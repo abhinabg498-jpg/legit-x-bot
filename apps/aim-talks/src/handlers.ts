@@ -120,7 +120,8 @@ export function registerTalksHandlers(client: Client): void {
       const cfgRow = isDM ? null : await AiConfig.findOne({ where: { guildId: msg.guild!.id } }).catch(() => null);
       if (cfgRow && !cfgRow.enabled) return;
 
-      // --- activation: mention, reply, DM, chat-mode channel, or ANY gali ---
+      // --- activation: ONLY mention, reply to one of its own messages, DM, or
+      // a channel explicitly opted into chat-mode in the dashboard. Never random. ---
       const mentioned = msg.mentions.users.has(client.user!.id);
       const isReply = msg.reference?.messageId
         ? (await msg.channel.messages.fetch(msg.reference.messageId).catch(() => null))?.author?.id === client.user!.id
@@ -138,7 +139,7 @@ export function registerTalksHandlers(client: Client): void {
           chatMode = !!cm?.enabled;
         }
       }
-      if (!mentioned && !isReply && !isDM && !chatMode && !gaali.hasGaali) return;
+      if (!mentioned && !isReply && !isDM && !chatMode) return;
 
       if (!text) {
         await msg.reply('👋 hey! what\'s up?');

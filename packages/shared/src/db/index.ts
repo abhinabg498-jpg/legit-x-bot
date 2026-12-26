@@ -11,7 +11,7 @@ export function getSequelize(): Sequelize {
   seq = new Sequelize(url, {
     dialect: 'postgres',
     logging: process.env.LOG_LEVEL === 'debug' ? console.log : false,
-    pool: { max: 10, min: 1, idle: 10_000, acquire: 30_000 },
+    pool: { max: 4, min: 0, idle: 10_000, acquire: 30_000 },
     dialectOptions: url.includes('localhost') || url.includes('127.0.0.1')
       ? {}
       : { ssl: { require: true, rejectUnauthorized: false } },
